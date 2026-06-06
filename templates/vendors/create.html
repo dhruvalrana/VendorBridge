@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Add Vendor | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Add New Vendor{% endblock %}
+
+{% block content %}
+<div class="fade-in" style="max-width: 800px; margin: 0 auto;">
+    <div class="mb-3">
+        <a href="{% url 'vendors:list' %}" style="font-weight: 600; font-size: 13px;">
+            <i class="fa-solid fa-arrow-left"></i> Back to Vendor Directory
+        </a>
+        <h1 style="margin-top: 8px; margin-bottom: 4px; font-size: 28px;">Add New Vendor</h1>
+        <p style="font-size: 14px; color: var(--neutral-600);">Register a new partner supplier in the ERP system.</p>
+    </div>
+
+    <form method="post" action="{% url 'vendors:create' %}">
+        {% csrf_token %}
+
+        <!-- SECTION 1: Company Details -->
+        <div class="card mb-3">
+            <h3 style="border-bottom: 1px solid var(--neutral-300); padding-bottom: 8px; margin-bottom: 20px;">
+                <i class="fa-solid fa-building" style="color: var(--primary); margin-right: 8px;"></i>Company details
+            </h3>
+            
+            <div class="form-group">
+                <label class="form-label" for="id_company_name">Company Name *</label>
+                <input type="text" name="company_name" id="id_company_name" class="form-control {% if form.company_name.errors %}is-invalid{% endif %}" value="{{ form.company_name.value|default:'' }}" required>
+                {% if form.company_name.errors %}
+                    <div class="invalid-feedback">{{ form.company_name.errors|join:", " }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="id_category">Category *</label>
+                    <select name="category" id="id_category" class="form-control {% if form.category.errors %}is-invalid{% endif %}" required>
+                        <option value="">Select Category...</option>
+                        {% for choice in form.category.field.queryset %}
+                            <option value="{{ choice.pk }}" {% if form.category.value == choice.pk %}selected{% endif %}>{{ choice.name }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if form.category.errors %}
+                        <div class="invalid-feedback">{{ form.category.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_status">Status</label>
+                    <select name="status" id="id_status" class="form-control">
+                        {% for val, label in form.status.field.choices %}
+                            <option value="{{ val }}" {% if form.status.value == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="id_gst_number">GST Number *</label>
+                    <input type="text" name="gst_number" id="id_gst_number" class="form-control {% if form.gst_number.errors %}is-invalid{% endif %}" placeholder="e.g. 22AAAAA0000A1Z" value="{{ form.gst_number.value|default:'' }}" required>
+                    {% if form.gst_number.errors %}
+                        <div class="invalid-feedback">{{ form.gst_number.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_pan_number">PAN Number</label>
+                    <input type="text" name="pan_number" id="id_pan_number" class="form-control {% if form.pan_number.errors %}is-invalid{% endif %}" placeholder="e.g. ABCDE1234F" value="{{ form.pan_number.value|default:'' }}">
+                    {% if form.pan_number.errors %}
+                        <div class="invalid-feedback">{{ form.pan_number.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="id_address">Office Address</label>
+                <textarea name="address" id="id_address" class="form-control" rows="3">{{ form.address.value|default:'' }}</textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="id_city">City</label>
+                    <input type="text" name="city" id="id_city" class="form-control" value="{{ form.city.value|default:'' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_state">State</label>
+                    <input type="text" name="state" id="id_state" class="form-control" value="{{ form.state.value|default:'' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_pincode">Pincode</label>
+                    <input type="text" name="pincode" id="id_pincode" class="form-control" value="{{ form.pincode.value|default:'' }}">
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: Contact Details -->
+        <div class="card mb-3">
+            <h3 style="border-bottom: 1px solid var(--neutral-300); padding-bottom: 8px; margin-bottom: 20px;">
+                <i class="fa-solid fa-address-card" style="color: var(--primary); margin-right: 8px;"></i>Primary Contact Person
+            </h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="id_contact_person">Name *</label>
+                    <input type="text" name="contact_person" id="id_contact_person" class="form-control {% if form.contact_person.errors %}is-invalid{% endif %}" value="{{ form.contact_person.value|default:'' }}" required>
+                    {% if form.contact_person.errors %}
+                        <div class="invalid-feedback">{{ form.contact_person.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_designation">Designation</label>
+                    <input type="text" name="designation" id="id_designation" class="form-control" value="{{ form.designation.value|default:'' }}">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="id_email">Email Address *</label>
+                    <input type="email" name="email" id="id_email" class="form-control {% if form.email.errors %}is-invalid{% endif %}" value="{{ form.email.value|default:'' }}" required>
+                    {% if form.email.errors %}
+                        <div class="invalid-feedback">{{ form.email.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_phone">Phone Number *</label>
+                    <input type="text" name="phone" id="id_phone" class="form-control {% if form.phone.errors %}is-invalid{% endif %}" value="{{ form.phone.value|default:'' }}" required>
+                    {% if form.phone.errors %}
+                        <div class="invalid-feedback">{{ form.phone.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: Banking & Internal Notes -->
+        <div class="card mb-3" x-data="{ showBank: false }">
+            <h3 style="border-bottom: 1px solid var(--neutral-300); padding-bottom: 8px; margin-bottom: 20px;" class="d-flex justify-between align-center">
+                <span>
+                    <i class="fa-solid fa-credit-card" style="color: var(--primary); margin-right: 8px;"></i>Banking & Additional Details
+                </span>
+                <button type="button" @click="showBank = !showBank" class="btn btn-ghost" style="padding: 4px; font-size: 13px;">
+                    <span x-text="showBank ? 'Hide Bank Details' : 'Show Bank Details'"></span>
+                </button>
+            </h3>
+
+            <div x-show="showBank" x-transition>
+                <div class="form-group">
+                    <label class="form-label" for="id_bank_name">Bank Name</label>
+                    <input type="text" name="bank_name" id="id_bank_name" class="form-control" value="{{ form.bank_name.value|default:'' }}">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="id_account_number">Account Number</label>
+                        <input type="text" name="account_number" id="id_account_number" class="form-control" value="{{ form.account_number.value|default:'' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="id_ifsc_code">IFSC Code</label>
+                        <input type="text" name="ifsc_code" id="id_ifsc_code" class="form-control" value="{{ form.ifsc_code.value|default:'' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group mt-2">
+                <label class="form-label" for="id_notes">Internal Notes</label>
+                <textarea name="notes" id="id_notes" class="form-control" rows="2">{{ form.notes.value|default:'' }}</textarea>
+            </div>
+        </div>
+
+        <div class="d-flex justify-between align-center mb-3">
+            <a href="{% url 'vendors:list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Create Vendor Account</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

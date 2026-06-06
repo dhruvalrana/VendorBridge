@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Approval Workflow | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Approval Review{% endblock %}
+
+{% block content %}
+<div class="fade-in" style="max-width: 1100px; margin: 0 auto;">
+    <!-- Back links -->
+    <div class="mb-3">
+        <a href="{% url 'approvals:list' %}" style="font-weight: 600; font-size: 13px; color: var(--primary); text-decoration: none;">
+            <i class="fa-solid fa-arrow-left"></i> Back to Approvals Workspace
+        </a>
+    </div>
+
+    <!-- Header Block -->
+    <div class="card mb-4" style="border-left: 5px solid var(--primary);">
+        <h1 style="margin-top: 0; margin-bottom: 4px; font-size: 28px;">Approval Workflow</h1>
+        <!-- Subheader format: RFQ: [rfq_title] - Vendor: [vendor] - [total] -->
+        <p style="font-size: 15px; color: var(--neutral-600); margin-bottom: 0;">
+            RFQ: {{ approval.quotation.rfq.title }} - Vendor: {{ approval.quotation.vendor.company_name }} - ₹{{ approval.quotation.total_amount|stringformat:".0f" }}
+        </p>
+    </div>
+
+    <!-- Main Details Split Layout -->
+    <div class="grid-main-aside">
+        <!-- LEFT: Stepper & Bid Items -->
+        <div class="flex-column" style="gap: 24px;">
+            <!-- Vertical Stepper (Step 1-4) -->
+            <div class="card">
+                <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 16px; color: var(--neutral-900);">Approval Chain Progress</h3>
+                {% include 'partials/approval_chain.html' %}
+            </div>
+
+            <!-- Bid Line Items Pricing table -->
+            <div class="card">
+                <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 16px; color: var(--neutral-900);">Bid Line Items Pricing</h3>
+                <div class="table-responsive" style="margin-bottom: 0;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Item Details</th>
+                                <th>Specification</th>
+                                <th style="width: 80px;">Qty</th>
+                                <th style="width: 120px;">Unit Cost</th>
+                                <th style="width: 80px;">GST</th>
+                                <th style="width: 120px; text-align: right;">Line Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in approval.quotation.items.all %}
+                                <tr>
+                                    <td><strong>{{ item.rfq_item.item_name }}</strong></td>
+                                    <td><span style="font-size: 12px; color: var(--neutral-600);">{{ item.rfq_item.specification }}</span></td>
+                                    <td class="mono">{{ item.quantity|stringformat:".0f" }}</td>
+                                    <td class="mono">₹{{ item.unit_price|stringformat:".0f" }}</td>
+                                    <td class="mono">18%</td>
+                                    <td class="mono text-right" style="font-weight: 600; color: var(--neutral-900);">₹{{ item.line_total|stringformat:".0f" }}</td>
+                                </tr>
+                            {% endfor %}
+                            <tr style="background: var(--neutral-100); font-weight: bold;">
+                                <td colspan="5">Subtotal</td>
+                                <td class="mono text-right">₹{{ approval.quotation.subtotal|stringformat:".0f" }}</td>
+                            </tr>
+                            <tr style="background: var(--neutral-100); font-weight: bold;">
+                                <td colspan="5">Taxes (GST)</td>
+                                <td class="mono text-right">₹{{ approval.quotation.tax_amount|stringformat:".0f" }}</td>
+                            </tr>
+                            <tr style="background: var(--neutral-100); font-weight: bold; border-top: 1.5px solid var(--neutral-900);">
+                                <td colspan="5">Grand Total Quote Value</td>
+                                <td class="mono text-right" style="font-size: 16px; color: var(--neutral-900);">₹{{ approval.quotation.total_amount|stringformat:".0f" }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Summary, Remarks, & Action Console -->
+        <div class="flex-column" style="gap: 24px; align-self: start;">
+            <!-- QUOTATIONS SUMMARY panel (bottom right) -->
+            <div class="card" style="background: var(--neutral-100); border-color: var(--neutral-300);">
+                <h3 style="border-bottom: 1px solid var(--neutral-300); padding-bottom: 8px; margin-bottom: 16px; color: var(--neutral-900); font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px;">Quotations Summary</h3>
+                <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--neutral-600); font-weight: 500;">Vendor:</span>
+                        <strong style="color: var(--neutral-900);">{{ approval.quotation.vendor.company_name }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--neutral-600); font-weight: 500;">Total:</span>
+                        <strong style="color: var(--neutral-900); font-family: var(--font-mono);">₹{{ approval.quotation.total_amount|stringformat:".0f" }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--neutral-600); font-weight: 500;">Delivery:</span>
+                        <strong style="color: var(--neutral-900);">10 days</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--neutral-600); font-weight: 500;">Rating:</span>
+                        <strong style="color: var(--accent);"><i class="fa-solid fa-star"></i> {{ approval.quotation.vendor.rating|default:"4.5" }}/5</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Approval Action Console (Pending) -->
+            {% if approval.status == 'pending' %}
+                {% if request.user.role == 'manager' or request.user.role == 'admin' %}
+                    <div class="card" style="background: var(--accent-soft); border-color: var(--accent);">
+                        <h3 style="border-bottom: 1px solid rgba(244, 162, 97, 0.25); padding-bottom: 8px; margin-bottom: 16px; color: var(--neutral-900);">Decision Console</h3>
+                        
+                        <form action="{% url 'approvals:action' approval.pk %}" method="post">
+                            {% csrf_token %}
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="id_remarks" style="font-weight: bold; color: var(--neutral-900);">Approval Remarks</label>
+                                <textarea name="remarks" id="id_remarks" class="form-control" rows="3" placeholder="Add your comments or conditions...." required></textarea>
+                            </div>
+
+                            <!-- CTA buttons (two separate, not inline) -->
+                            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
+                                <button type="submit" name="action" value="approved" class="btn w-full" style="background: var(--success); color: white; border: none; padding: 12px; font-weight: 600;">
+                                    Approve
+                                </button>
+                                <button type="submit" name="action" value="rejected" class="btn btn-danger w-full" style="padding: 12px; font-weight: 600;">
+                                    Reject
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                {% else %}
+                    <div class="card" style="background: var(--neutral-100);">
+                        <p class="text-muted text-center" style="font-size: 13px; margin: 0; color: var(--neutral-600);">
+                            <i class="fa-solid fa-lock" style="margin-right: 6px;"></i>
+                            This request is pending L2 review from <strong>Priya Shah (Finance Manager)</strong>.
+                        </p>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="card" style="border-top: 4px solid {% if approval.status == 'approved' %}var(--success){% else %}var(--danger){% endif %};">
+                    <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 12px; color: var(--neutral-900);">Final Decision Remarks</h3>
+                    <div style="font-size: 14px; line-height: 1.5;">
+                        {% if approval.status == 'approved' %}
+                            <span class="badge badge--success mb-2">Approved</span>
+                        {% else %}
+                            <span class="badge badge--danger mb-2">Rejected</span>
+                        {% endif %}
+                        <p style="margin-top: 8px; font-style: italic; color: var(--neutral-600);">
+                            "{{ approval.remarks|default:"No decision remarks entered." }}"
+                        </p>
+                        <div style="font-size: 11px; margin-top: 12px; color: var(--neutral-600);" class="mono">
+                            Decided on: {{ approval.decided_at|date:"M d, Y H:i" }}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

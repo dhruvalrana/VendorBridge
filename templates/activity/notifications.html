@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notifications | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Notifications Feed{% endblock %}
+
+{% block content %}
+<div class="fade-in" style="max-width: 700px; margin: 0 auto;">
+    <div class="d-flex justify-between align-center mb-3">
+        <div>
+            <h1 style="margin-bottom: 4px; font-size: 28px;">Notifications Feed</h1>
+            <p style="font-size: 14px; color: var(--neutral-600);">Stay up to date with task updates, RFQ invites, and approval actions.</p>
+        </div>
+        {% if notifications.exists %}
+            <form action="{% url 'activity:mark_all_read' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary">
+                    <i class="fa-solid fa-square-check"></i> Mark All as Read
+                </button>
+            </form>
+        {% endif %}
+    </div>
+
+    <!-- Notifications Feed List -->
+    <div class="flex-column" style="gap: 16px;">
+        {% for notif in notifications %}
+            <div class="card {% if not notif.is_read %}badge--primary{% endif %}" id="notif-card-{{ notif.pk }}" style="padding: 16px; border-left: 5px solid {% if not notif.is_read %}var(--primary){% else %}var(--neutral-300){% endif %};">
+                <div class="d-flex justify-between align-center">
+                    <div style="flex-grow: 1; padding-right: 16px;">
+                        <div class="d-flex align-center gap-2">
+                            <span style="font-weight: bold; font-size: 15px; color: var(--neutral-900);">{{ notif.title }}</span>
+                            {% if not notif.is_read %}
+                                <span class="badge badge--warning" style="font-size: 8px; padding: 2px 6px;">New</span>
+                            {% endif %}
+                        </div>
+                        <p style="font-size: 13px; color: var(--neutral-600); margin-top: 4px;">{{ notif.message }}</p>
+                        <div style="font-size: 11px; opacity: 0.8; margin-top: 8px;" class="text-muted">
+                            <i class="fa-regular fa-clock"></i> {{ notif.created_at|date:"M d, Y H:i" }}
+                        </div>
+                    </div>
+
+                    <!-- Actions console -->
+                    <div class="d-flex align-center gap-2">
+                        {% if notif.related_url %}
+                            <a href="{{ notif.related_url }}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">
+                                View Link
+                            </a>
+                        {% endif %}
+                        
+                        {% if not notif.is_read %}
+                            <form action="{% url 'activity:mark_read' notif.pk %}" method="post" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-ghost" style="padding: 6px;" title="Dismiss notification">
+                                    <i class="fa-solid fa-circle-xmark" style="color: var(--neutral-600); font-size: 18px;"></i>
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="card text-center text-muted" style="padding: 60px 0;">
+                <i class="fa-regular fa-bell-slash" style="font-size: 32px; margin-bottom: 12px; display: block; color: var(--neutral-600);"></i>
+                You have no notifications in your feed.
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

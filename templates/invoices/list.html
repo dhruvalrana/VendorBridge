@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Invoices | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Invoices & Billing{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="d-flex justify-between align-center mb-3">
+        <div>
+            <h1 style="margin-bottom: 4px; font-size: 28px;">Invoices & Payments</h1>
+            <p style="font-size: 14px; color: var(--neutral-600);">Monitor dispatch cycles, issue payments, and track billing history.</p>
+        </div>
+    </div>
+
+    <!-- Invoice List Table -->
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 140px;">Invoice Ref</th>
+                    <th>PO Linked</th>
+                    <th>Supplier Vendor</th>
+                    <th>Invoice Date</th>
+                    <th>Due Date</th>
+                    <th>Grand Total</th>
+                    <th>Status</th>
+                    <th style="width: 100px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if invoices %}
+                    {% for invoice in invoices %}
+                        <tr>
+                            <td><strong>{{ invoice.invoice_number }}</strong></td>
+                            <td>
+                                <a href="{% url 'purchase_orders:detail' invoice.purchase_order.pk %}" style="font-weight: 600; color: var(--neutral-600);">
+                                    {{ invoice.purchase_order.po_number }}
+                                </a>
+                            </td>
+                            <td>{{ invoice.vendor.company_name }}</td>
+                            <td class="mono">{{ invoice.issue_date|date:"M d, Y" }}</td>
+                            <td class="mono">{{ invoice.due_date|date:"M d, Y" }}</td>
+                            <td><span class="mono" style="font-weight: 600; color: var(--neutral-900);">${{ invoice.total_amount }}</span></td>
+                            <td>
+                                {% if invoice.status == 'draft' %}
+                                    <span class="badge badge--neutral">Draft</span>
+                                {% elif invoice.status == 'sent' %}
+                                    <span class="badge badge--warning">Sent</span>
+                                {% elif invoice.status == 'paid' %}
+                                    <span class="badge badge--success">Paid</span>
+                                {% elif invoice.status == 'overdue' %}
+                                    <span class="badge badge--danger">Overdue</span>
+                                {% elif invoice.status == 'cancelled' %}
+                                    <span class="badge badge--danger">Cancelled</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'invoices:detail' invoice.pk %}" class="btn btn-ghost" style="padding: 6px;" title="View Invoice details">
+                                    <i class="fa-solid fa-file-invoice-dollar" style="color: var(--neutral-600);"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted" style="padding: 40px 0;">
+                            <i class="fa-solid fa-receipt" style="font-size: 24px; margin-bottom: 8px; display: block;"></i>
+                            No invoices generated yet.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

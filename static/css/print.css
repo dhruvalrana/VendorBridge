@@ -1,0 +1,83 @@
+/* print.css */
+
+@media print {
+    /* Set page margins */
+    @page {
+        size: A4;
+        margin: 15mm 20mm;
+    }
+
+    /* Reset background colors and text colors for print output */
+    body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    /* Hide sidebar, topbar, buttons, and other interactive elements */
+    .app-sidebar,
+    .app-header,
+    .btn,
+    .no-print,
+    .toast-container,
+    .modal-overlay,
+    .breadcrumbs,
+    button {
+        display: none !important;
+    }
+
+    /* Adjust main content dimensions to cover full page width */
+    .app-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
+    .main-body {
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* Formats document view (like PO / Invoice) */
+    .document-view {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        background: transparent !important;
+    }
+
+    /* Make text black and clear */
+    h1, h2, h3, h4, h5, h6, p, td, th {
+        color: #000000 !important;
+    }
+
+    /* Format tables for clean borders and headers */
+    .table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin-top: 20px !important;
+        margin-bottom: 20px !important;
+    }
+
+    .table th {
+        background-color: #F4F6FA !important;
+        color: #000000 !important;
+        border-bottom: 2px solid #000000 !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .table td {
+        border-bottom: 1px solid #E2E8D6 !important;
+        padding: 8px 12px !important;
+    }
+
+    /* Ensure tables don't split awkwardly across pages */
+    tr {
+        page-break-inside: avoid;
+    }
+}

@@ -1,0 +1,12 @@
+Django>=4.2,<5.0
+psycopg2-binary>=2.9.9
+python-decouple>=3.8
+Pillow>=10.4.0
+WeasyPrint>=61.0
+celery>=5.4.0
+redis>=5.0.4
+django-htmx>=1.20.0
+django-crispy-forms>=2.1
+crispy-bootstrap5>=2024.2
+django-allauth>=0.63.3
+django-extensions>=3.2.3

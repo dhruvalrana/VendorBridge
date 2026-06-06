@@ -1,0 +1,10 @@
+<!-- status_badge.html -->
+{% if vendor.status == 'active' %}
+    <span class="badge badge--success">Active</span>
+{% elif vendor.status == 'inactive' %}
+    <span class="badge badge--neutral">Inactive</span>
+{% elif vendor.status == 'blacklisted' %}
+    <span class="badge badge--danger">Blacklisted</span>
+{% else %}
+    <span class="badge badge--neutral">{{ vendor.status }}</span>
+{% endif %}

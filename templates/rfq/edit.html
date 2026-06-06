@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit RFQ | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Edit RFQ: {{ object.rfq_number }}{% endblock %}
+
+{% block content %}
+<div class="fade-in" style="max-width: 900px; margin: 0 auto;">
+    <div class="mb-3">
+        <a href="{% url 'rfq:detail' object.pk %}" style="font-weight: 600; font-size: 13px;">
+            <i class="fa-solid fa-arrow-left"></i> Back to RFQ Detail
+        </a>
+        <h1 style="margin-top: 8px; margin-bottom: 4px; font-size: 28px;">Edit RFQ Details</h1>
+        <p style="font-size: 14px; color: var(--neutral-600);">Modify configurations and requested rows for {{ object.rfq_number }}.</p>
+    </div>
+
+    <form method="post" action="{% url 'rfq:edit' object.pk %}">
+        {% csrf_token %}
+
+        <div class="grid-form-aside">
+            <!-- Left Pane: Details + Item Formset -->
+            <div class="flex-column" style="gap: 24px;">
+                <div class="card">
+                    <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 20px;">RFQ Details</h3>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="id_title">RFQ Title *</label>
+                        <input type="text" name="title" id="id_title" class="form-control {% if form.title.errors %}is-invalid{% endif %}" value="{{ form.title.value|default:object.title }}" required>
+                        {% if form.title.errors %}
+                            <div class="invalid-feedback">{{ form.title.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="id_category">Category *</label>
+                            <select name="category" id="id_category" class="form-control {% if form.category.errors %}is-invalid{% endif %}" required>
+                                <option value="">Select Category...</option>
+                                {% for cat in form.category.field.queryset %}
+                                    <option value="{{ cat.pk }}" {% if form.category.value == cat.pk or object.category.pk == cat.pk %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if form.category.errors %}
+                                <div class="invalid-feedback">{{ form.category.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="id_deadline">Deadline *</label>
+                            <input type="datetime-local" name="deadline" id="id_deadline" class="form-control {% if form.deadline.errors %}is-invalid{% endif %}" value="{{ form.deadline.value|default:object.deadline|date:'Y-m-d\TH:i' }}" required>
+                            {% if form.deadline.errors %}
+                                <div class="invalid-feedback">{{ form.deadline.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" for="id_notes">Internal Notes</label>
+                        <textarea name="notes" id="id_notes" class="form-control" rows="3">{{ form.notes.value|default:object.notes }}</textarea>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 16px;">Requested Items</h3>
+                    
+                    {{ items.management_form }}
+                    {% if items.non_form_errors %}
+                        <div class="card badge--danger mb-2" style="padding: 10px;">
+                            {{ items.non_form_errors|join:", " }}
+                        </div>
+                    {% endif %}
+
+                    <div style="display: flex; flex-direction: column; gap: 16px;">
+                        {% for item_form in items %}
+                            <div class="p-2" style="border: 1px solid var(--neutral-300); border-radius: var(--radius-md); background: var(--neutral-100);">
+                                <div class="d-flex justify-between align-center mb-1">
+                                    <span style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Item #{{ forloop.counter }}</span>
+                                    {% if items.can_delete %}
+                                        <div class="form-check">
+                                            {{ item_form.DELETE }}
+                                            <label class="form-check-label" style="font-size: 12px; color: var(--danger);" for="{{ item_form.DELETE.id_for_label }}">Remove Row</label>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                {{ item_form.id }}
+                                
+                                <div class="form-group mb-1">
+                                    <label class="form-label" style="font-size: 11px;">Item Name / Model *</label>
+                                    {{ item_form.item_name }}
+                                </div>
+
+                                <div class="form-row mb-1">
+                                    <div class="form-group">
+                                        <label class="form-label" style="font-size: 11px;">Quantity *</label>
+                                        {{ item_form.quantity }}
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" style="font-size: 11px;">Unit *</label>
+                                        {{ item_form.unit }}
+                                    </div>
+                                </div>
+
+                                <div class="form-group mb-1">
+                                    <label class="form-label" style="font-size: 11px;">Technical Specifications</label>
+                                    {{ item_form.specification }}
+                                </div>
+
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label class="form-label" style="font-size: 11px;">Notes</label>
+                                    {{ item_form.notes }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Pane: Vendor Assignment & Submit Panel (Sticky) -->
+            <div class="flex-column" style="gap: 24px; align-self: start; position: sticky; top: 94px;">
+                <div class="card">
+                    <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 16px;">Assign Vendors</h3>
+                    <div style="max-height: 240px; overflow-y: auto; padding: 4px;">
+                        {% for vendor_id, vendor_name in form.fields.invited_vendors.choices %}
+                            <div class="form-check" style="margin-bottom: 10px;">
+                                <input type="checkbox" name="invited_vendors" value="{{ vendor_id }}" id="vendor_check_{{ vendor_id }}" class="form-check-input"
+                                       {% if vendor_id in form.invited_vendors.value or vendor_id in object.invited_vendors.all %}checked{% endif %}>
+                                <label class="form-check-label" for="vendor_check_{{ vendor_id }}">{{ vendor_name }}</label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="card" style="background: var(--primary-light);">
+                    <h3 style="margin-bottom: 12px; font-size: 16px;">Save Changes</h3>
+                    <p style="font-size: 12px; color: var(--neutral-600); margin-bottom: 16px;">
+                        Commit modifications to this draft. Changes will be saved immediately.
+                    </p>
+                    <div class="d-flex flex-column gap-1">
+                        <button type="submit" class="btn btn-primary w-full">Save Changes</button>
+                        <a href="{% url 'rfq:detail' object.pk %}" class="btn btn-secondary w-full">Cancel</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        flatpickr("#id_deadline", {
+            enableTime: true,
+            dateFormat: "Y-m-d H:i"
+        });
+    });
+</script>
+{% endblock %}

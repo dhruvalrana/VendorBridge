@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header banner -->
+    <div class="d-flex justify-between align-center mb-3">
+        <div>
+            <h1 style="margin-bottom: 4px; font-size: 28px;">Hello, {{ request.user.username }}</h1>
+            <p style="font-size: 14px; color: var(--neutral-600);">Welcome to your VendorBridge workspace. Here is a summary of recent operations.</p>
+        </div>
+        
+        <!-- Action Pills depending on role -->
+        <div class="d-flex gap-2 no-print">
+            {% if request.user.role == 'officer' or request.user.role == 'admin' %}
+                <a href="{% url 'rfq:create' %}" class="btn btn-primary">
+                    <i class="fa-solid fa-plus"></i> New RFQ
+                </a>
+                <a href="{% url 'vendors:create' %}" class="btn btn-secondary">
+                    <i class="fa-solid fa-user-plus"></i> Add Vendor
+                </a>
+            {% endif %}
+            {% if request.user.role == 'manager' or request.user.role == 'admin' %}
+                <a href="{% url 'approvals:list' %}" class="btn btn-secondary">
+                    <i class="fa-solid fa-user-check"></i> Pending Approvals
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- STATS ROW (4 Cards) based on user roles -->
+    <div class="grid-cols-4 mb-3">
+        {% if request.user.role == 'admin' or request.user.is_superuser %}
+            <!-- Admin Stats -->
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Active RFQs</div>
+                    <div class="stat-value" style="color: var(--primary);">{{ total_rfqs }}</div>
+                    <div class="stat-desc">Total platform RFQs</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--primary-light); color: var(--primary);">
+                    <i class="fa-solid fa-file-signature" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Vendors</div>
+                    <div class="stat-value" style="color: var(--success);">{{ total_vendors }}</div>
+                    <div class="stat-desc">Registered suppliers</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--success-soft); color: var(--success);">
+                    <i class="fa-solid fa-handshake" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Pending Approvals</div>
+                    <div class="stat-value" style="color: var(--accent);">{{ pending_approvals_count }}</div>
+                    <div class="stat-desc">Awaiting decision</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--accent-soft); color: var(--accent);">
+                    <i class="fa-solid fa-user-check" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Purchase Orders</div>
+                    <div class="stat-value" style="color: #3b82f6;">{{ total_pos }}</div>
+                    <div class="stat-desc">Completed & Issued POs</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                    <i class="fa-solid fa-file-invoice-dollar" style="font-size: 18px;"></i>
+                </div>
+            </div>
+
+        {% elif request.user.role == 'officer' %}
+            <!-- Officer Stats -->
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Open RFQs</div>
+                    <div class="stat-value" style="color: var(--primary);">{{ open_rfqs_count }}</div>
+                    <div class="stat-desc">Currently accepting quotations</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--primary-light); color: var(--primary);">
+                    <i class="fa-solid fa-file-signature" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Draft RFQs</div>
+                    <div class="stat-value" style="color: var(--neutral-900);">{{ draft_rfqs_count }}</div>
+                    <div class="stat-desc">Work in progress</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--neutral-100); color: var(--neutral-900);">
+                    <i class="fa-solid fa-pen-ruler" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Vendors</div>
+                    <div class="stat-value" style="color: var(--success);">{{ total_vendors }}</div>
+                    <div class="stat-desc">Active suppliers</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--success-soft); color: var(--success);">
+                    <i class="fa-solid fa-handshake" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Pending Approvals</div>
+                    <div class="stat-value" style="color: var(--accent);">{{ pending_approvals_count }}</div>
+                    <div class="stat-desc">Sent for approval</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--accent-soft); color: var(--accent);">
+                    <i class="fa-solid fa-user-check" style="font-size: 18px;"></i>
+                </div>
+            </div>
+
+        {% elif request.user.role == 'manager' %}
+            <!-- Manager Stats -->
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">My Pending Approvals</div>
+                    <div class="stat-value" style="color: var(--accent);">{{ pending_approvals_count }}</div>
+                    <div class="stat-desc">Assigned approval requests</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--accent-soft); color: var(--accent);">
+                    <i class="fa-solid fa-user-check" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Completed Approvals</div>
+                    <div class="stat-value" style="color: var(--success);">{{ completed_approvals_count }}</div>
+                    <div class="stat-desc">Historical decisions made</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--success-soft); color: var(--success);">
+                    <i class="fa-solid fa-circle-check" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Recent POs</div>
+                    <div class="stat-value" style="color: #3b82f6;">{{ recent_pos.count|default:0 }}</div>
+                    <div class="stat-desc">Purchase orders monitored</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                    <i class="fa-solid fa-file-invoice-dollar" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Total Invoices</div>
+                    <div class="stat-value" style="color: var(--neutral-900);">{{ recent_invoices.count|default:0 }}</div>
+                    <div class="stat-desc">Pending payout review</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--neutral-100); color: var(--neutral-900);">
+                    <i class="fa-solid fa-receipt" style="font-size: 18px;"></i>
+                </div>
+            </div>
+
+        {% elif request.user.role == 'vendor' %}
+            <!-- Vendor Stats -->
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Invited RFQs</div>
+                    <div class="stat-value" style="color: var(--primary);">{{ invited_rfqs_count }}</div>
+                    <div class="stat-desc">Awaiting your response</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--primary-light); color: var(--primary);">
+                    <i class="fa-solid fa-file-signature" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Submitted Quotes</div>
+                    <div class="stat-value" style="color: var(--success);">{{ submitted_quotes_count }}</div>
+                    <div class="stat-desc">Quotations filed</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--success-soft); color: var(--success);">
+                    <i class="fa-solid fa-square-poll-horizontal" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Active POs</div>
+                    <div class="stat-value" style="color: #3b82f6;">{{ recent_pos_count }}</div>
+                    <div class="stat-desc">Purchase Orders acknowledged</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                    <i class="fa-solid fa-file-invoice-dollar" style="font-size: 18px;"></i>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-label">Unpaid Invoices</div>
+                    <div class="stat-value" style="color: var(--accent);">{{ pending_invoices_count }}</div>
+                    <div class="stat-desc">Draft or sent status</div>
+                </div>
+                <div class="stat-icon-wrapper" style="background: var(--accent-soft); color: var(--accent);">
+                    <i class="fa-solid fa-receipt" style="font-size: 18px;"></i>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- MAIN GRID SECTION -->
+    <div class="grid-main-aside">
+        <!-- LEFT PANEL (Timeline or Modules Lists) -->
+        <div class="card" style="min-height: 400px;">
+            {% if request.user.role == 'vendor' %}
+                <!-- Vendor specific module focus -->
+                <div class="card-header">
+                    <span class="card-title"><i class="fa-solid fa-list-check" style="color: var(--primary);"></i> Recent Invited RFQs</span>
+                    <a href="{% url 'rfq:list' %}" style="font-size: 12px; font-weight: bold;">See all</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>RFQ Ref</th>
+                                <th>RFQ Title</th>
+                                <th>Deadline</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if invited_rfqs %}
+                                {% for rfq in invited_rfqs %}
+                                    <tr>
+                                        <td><strong>{{ rfq.rfq_number }}</strong></td>
+                                        <td>{{ rfq.title }}</td>
+                                        <td>{{ rfq.deadline|date:"M d, Y H:i" }}</td>
+                                        <td>
+                                            <a href="{% url 'quotations:submit_quotation' rfq.pk %}" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">
+                                                Submit Quote
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">No open RFQ invitations available.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <!-- Officer / Manager / Admin recent actions -->
+                <div class="card-header">
+                    <span class="card-title"><i class="fa-solid fa-clock-rotate-left" style="color: var(--primary);"></i> Recent Activities Feed</span>
+                    <a href="{% url 'activity:audit_logs' %}" style="font-size: 12px; font-weight: bold;">Audit Logs</a>
+                </div>
+                
+                <div class="timeline">
+                    {% if recent_activity %}
+                        {% for log in recent_activity %}
+                            <div class="timeline-item">
+                                <!-- Marker color coded by log module -->
+                                <div class="timeline-marker {% if log.module == 'rfq' %}badge--warning{% elif log.module == 'vendors' %}badge--primary{% elif log.module == 'quotations' or log.module == 'approvals' %}badge--success{% elif log.module == 'invoices' or log.module == 'purchase_orders' %}badge--danger{% else %}badge--neutral{% endif %}" style="border: 3px solid var(--surface); width: 14px; height: 14px; padding: 0;"></div>
+                                <div class="timeline-content">
+                                    <div class="d-flex justify-between">
+                                        <strong style="color: var(--neutral-900);">{{ log.user.username }}</strong>
+                                        <span class="timeline-time">{{ log.timestamp|timesince }} ago</span>
+                                    </div>
+                                    <p style="font-size: 13px; margin-top: 4px; color: var(--neutral-600);">
+                                        {{ log.action }}
+                                        
+                                        <!-- Badge color coded by log module -->
+                                        {% if log.module == 'rfq' %}
+                                            <span class="badge badge--warning" style="font-size: 9px; padding: 2px 6px;">{{ log.module }}</span>
+                                        {% elif log.module == 'vendors' %}
+                                            <span class="badge badge--primary" style="font-size: 9px; padding: 2px 6px;">{{ log.module }}</span>
+                                        {% elif log.module == 'quotations' or log.module == 'approvals' %}
+                                            <span class="badge badge--success" style="font-size: 9px; padding: 2px 6px;">{{ log.module }}</span>
+                                        {% elif log.module == 'invoices' or log.module == 'purchase_orders' %}
+                                            <span class="badge badge--danger" style="font-size: 9px; padding: 2px 6px;">{{ log.module }}</span>
+                                        {% else %}
+                                            <span class="badge badge--neutral" style="font-size: 9px; padding: 2px 6px;">{{ log.module }}</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted" style="padding: 40px 0;">
+                            No recent activities logged.
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- RIGHT PANEL (Charts) -->
+        <div class="card" style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="card-header">
+                <span class="card-title"><i class="fa-solid fa-chart-simple" style="color: var(--accent);"></i> Performance Analytics</span>
+            </div>
+            
+            <div style="flex-grow: 1; min-height: 180px; position: relative;">
+                <canvas id="dashboardCategoryChart"></canvas>
+            </div>
+            <div style="flex-grow: 1; min-height: 180px; position: relative;">
+                <canvas id="dashboardSpendChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/charts.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Initialize dashboard mock graphical displays
+        const spendMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+        const spendValues = [12000, 19000, 3000, 5000, 20000, 15000];
+        
+        const categoryNames = ['Electronics', 'Office Supplies', 'Logistics', 'Hardware', 'Services'];
+        const categoryCounts = [40, 25, 15, 10, 10];
+
+        window.initDashboardCharts(spendMonths, spendValues, categoryNames, categoryCounts);
+    });
+</script>
+{% endblock %}

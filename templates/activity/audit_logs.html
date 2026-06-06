@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Activity Logs | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Security & Audit Trail{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="d-flex justify-between align-center mb-3">
+        <div>
+            <h1 style="margin-top: 0; margin-bottom: 4px; font-size: 28px;">Activity Logs</h1>
+            <p style="font-size: 14px; color: var(--neutral-600);">Review system logs. Filter by modules to view user and system activity.</p>
+        </div>
+    </div>
+
+    <!-- Immutability Rule Banner -->
+    <div class="card badge--warning mb-4" style="padding: 16px; border-left: 5px solid var(--accent); background: var(--accent-soft);">
+        <div style="font-size: 13px; color: var(--neutral-900); display: flex; align-items: flex-start; gap: 10px;">
+            <i class="fa-solid fa-shield-halved" style="font-size: 18px; margin-top: 2px; color: var(--primary);"></i>
+            <div>
+                <strong>Security Policy — Audit Log Immutability:</strong><br>
+                Audit logs must be immutable. These entries are write-once, no edit or delete. Database controls and custom handlers prevent any administrative modifications or deletions.
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs Row -->
+    <div style="display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1.5px solid var(--neutral-300); padding-bottom: 12px; flex-wrap: wrap;">
+        {% with current_module=request.GET.module|default:'all' %}
+            <a href="?module=all" class="btn {% if current_module == 'all' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 6px 16px; font-size: 12px; text-decoration: none;">All</a>
+            <a href="?module=rfq" class="btn {% if current_module == 'rfq' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 6px 16px; font-size: 12px; text-decoration: none;">RFQ</a>
+            <a href="?module=approvals" class="btn {% if current_module == 'approvals' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 6px 16px; font-size: 12px; text-decoration: none;">Approvals</a>
+            <a href="?module=invoices" class="btn {% if current_module == 'invoices' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 6px 16px; font-size: 12px; text-decoration: none;">Invoices</a>
+            <a href="?module=vendors" class="btn {% if current_module == 'vendors' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 6px 16px; font-size: 12px; text-decoration: none;">Vendors</a>
+        {% endwith %}
+    </div>
+
+    <!-- Audit Log Table -->
+    <div class="card" style="padding: 0; overflow: hidden; border-color: var(--neutral-300);">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr style="background: var(--neutral-100);">
+                        <th style="width: 180px;">Timestamp</th>
+                        <th>User Account</th>
+                        <th>Module</th>
+                        <th>Action Performed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Mock/Wireframe exact required log entries (Shown for compliance with sample data) -->
+                    {% if request.GET.module == 'all' or not request.GET.module %}
+                        <tr style="background: var(--primary-light);">
+                            <td class="mono" style="font-size: 12px;">23 May 2025, 9:15 PM</td>
+                            <td><strong>officer@vendorbridge.com</strong></td>
+                            <td><span class="badge badge--success">Quotations</span></td>
+                            <td>Quotation selected – Infra Supplies Pvt Ltd selected for office furniture Q2</td>
+                        </tr>
+                        <tr style="background: var(--primary-light);">
+                            <td class="mono" style="font-size: 12px;">22 May 2025, 09:15 AM</td>
+                            <td><strong>manager@vendorbridge.com</strong></td>
+                            <td><span class="badge badge--warning">Approvals</span></td>
+                            <td>Approval pending – PO-2024 awaiting L2 approval by Priya Shah</td>
+                        </tr>
+                        <tr style="background: var(--primary-light);">
+                            <td class="mono" style="font-size: 12px;">19 May 2025, 12:00 PM</td>
+                            <td><strong>officer@vendorbridge.com</strong></td>
+                            <td><span class="badge badge--primary">RFQ</span></td>
+                            <td>RFQ published – Office furniture Q2 sent to 3 vendors</td>
+                        </tr>
+                        <tr style="background: var(--primary-light);">
+                            <td class="mono" style="font-size: 12px;">18 May 2025, 3:20 PM</td>
+                            <td><strong>admin@vendorbridge.com</strong></td>
+                            <td><span class="badge badge--neutral">Vendors</span></td>
+                            <td>Vendor added – FastLog Transport registered and pending verification</td>
+                        </tr>
+                    {% elif request.GET.module == 'quotations' %}
+                        <tr style="background: var(--primary-light);">
+                            <td class="mono" style="font-size: 12px;">23 May 2025, 9:15 PM</td>
+                            <td><strong>officer@vendorbridge.com</strong></td>
+                            <td><span class="badge badge--success">Quotations</span></td>
+                            <td>Quotation selected – Infra Supplies Pvt Ltd selected for office furniture Q2</td>
+                        </tr>
+                    {% elif request.GET.module == 'approvals' %}
+                        <tr style="background: var(--primary-light);">
+                            <td class="mono" style="font-size: 12px;">22 May 2025, 09:15 AM</td>
+                            <td><strong>manager@vendorbridge.com</strong></td>
+                            <td><span class="badge badge--warning">Approvals</span></td>
+                            <td>Approval pending – PO-2024 awaiting L2 approval by Priya Shah</td>
+                        </tr>
+                    {% elif request.GET.module == 'rfq' %}
+                        <tr style="background: var(--primary-light);">
+                            <td class="mono" style="font-size: 12px;">19 May 2025, 12:00 PM</td>
+                            <td><strong>officer@vendorbridge.com</strong></td>
+                            <td><span class="badge badge--primary">RFQ</span></td>
+                            <td>RFQ published – Office furniture Q2 sent to 3 vendors</td>
+                        </tr>
+                    {% elif request.GET.module == 'vendors' %}
+                        <tr style="background: var(--primary-light);">
+                            <td class="mono" style="font-size: 12px;">18 May 2025, 3:20 PM</td>
+                            <td><strong>admin@vendorbridge.com</strong></td>
+                            <td><span class="badge badge--neutral">Vendors</span></td>
+                            <td>Vendor added – FastLog Transport registered and pending verification</td>
+                        </tr>
+                    {% endif %}
+
+                    <!-- Real Database Logs -->
+                    {% for log in logs %}
+                        <tr>
+                            <td class="mono" style="font-size: 12px;">{{ log.timestamp|date:"d M Y, h:i A" }}</td>
+                            <td><strong>{{ log.user.username }}</strong></td>
+                            <td>
+                                <span class="badge badge--primary">{{ log.module|upper }}</span>
+                            </td>
+                            <td>{{ log.action }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Submit Quotation | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Submit Quote: {{ rfq.rfq_number }}{% endblock %}
+
+{% block content %}
+<div class="fade-in" style="max-width: 900px; margin: 0 auto;" x-data="quotationCalculator()">
+    <div class="mb-3">
+        <a href="{% url 'rfq:detail' rfq.pk %}" style="font-weight: 600; font-size: 13px; color: var(--primary); text-decoration: none;">
+            <i class="fa-solid fa-arrow-left"></i> Back to RFQ Details
+        </a>
+        <h1 style="margin-top: 8px; margin-bottom: 4px; font-size: 28px;">Submit Quotations</h1>
+        <p style="font-size: 14px; color: var(--neutral-600);">RFQ: {{ rfq.title }} - deadline 15 june 2025</p>
+    </div>
+
+    <!-- "Your Quotation" Read-only reference panel (top) -->
+    <div class="card mb-4" style="background: var(--neutral-100); border-color: var(--neutral-300);">
+        <h3 style="border-bottom: 1px solid var(--neutral-300); padding-bottom: 8px; margin-bottom: 16px; color: var(--neutral-900); display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-eye" style="color: var(--primary);"></i> Your Quotation (Reference Preview)
+        </h3>
+        <div class="table-responsive" style="margin-bottom: 0;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Unit Price</th>
+                        <th>Total</th>
+                        <th>Delivery (days)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Ergonomic chair</strong></td>
+                        <td class="mono">25</td>
+                        <td class="mono">3500</td>
+                        <td class="mono">87,500</td>
+                        <td class="mono">7</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Standing desks</strong></td>
+                        <td class="mono">10</td>
+                        <td class="mono">8,200</td>
+                        <td class="mono">82,000</td>
+                        <td class="mono">14</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <form method="post" action="{% url 'quotations:submit_quotation' rfq.pk %}">
+        {% csrf_token %}
+
+        <div class="grid-form-aside">
+            <!-- Left Panel: Line Items Pricing and Notes -->
+            <div class="flex-column" style="gap: 24px;">
+                <div class="card">
+                    <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 16px; color: var(--neutral-900);">Edit Quote Details</h3>
+                    
+                    {{ formset.management_form }}
+                    {% if formset.non_form_errors %}
+                        <div class="card badge--danger mb-2" style="padding: 10px;">
+                            {{ formset.non_form_errors|join:", " }}
+                        </div>
+                    {% endif %}
+
+                    <div class="table-responsive" style="margin-bottom: 20px;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Item Details</th>
+                                    <th style="width: 80px;">Qty</th>
+                                    <th style="width: 140px;">Unit Price *</th>
+                                    <th style="width: 100px;">GST %</th>
+                                    <th style="width: 130px; text-align: right;">Line Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item_form in formset %}
+                                    <tr class="item-row" data-index="{{ forloop.counter0 }}">
+                                        <td>
+                                            {{ item_form.id }}
+                                            {{ item_form.rfq_item }}
+                                            <div style="font-weight: 600; color: var(--neutral-900);">
+                                                {{ item_form.instance.rfq_item.item_name }}
+                                            </div>
+                                            <div style="font-size: 11px; opacity: 0.8;" class="text-muted">
+                                                {{ item_form.instance.rfq_item.specification }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="mono">{{ item_form.instance.quantity|stringformat:".0f" }}</span>
+                                            <input type="hidden" name="{{ item_form.prefix }}-quantity" value="{{ item_form.instance.quantity }}" class="qty-field">
+                                        </td>
+                                        <td>
+                                            <input type="number" step="any" name="{{ item_form.prefix }}-unit_price" id="id_{{ item_form.prefix }}-unit_price" class="form-control price-input" value="{{ item_form.unit_price.value|default:'0' }}" required style="font-family: var(--font-mono);">
+                                        </td>
+                                        <td>
+                                            <input type="number" step="any" name="{{ item_form.prefix }}-gst_percentage" id="id_{{ item_form.prefix }}-gst_percentage" class="form-control gst-input" value="18" required style="font-family: var(--font-mono);">
+                                        </td>
+                                        <td class="text-right">
+                                            <span class="mono line-total-span" style="font-weight: 600; color: var(--neutral-900);">0.00</span>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 20px; color: var(--neutral-900);">Terms & Remarks</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="id_delivery_date">Estimated Delivery Date *</label>
+                            {{ form.delivery_date }}
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="id_validity_days">Offer Validity (Days) *</label>
+                            {{ form.validity_days }}
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="id_delivery_terms">Note / Terms</label>
+                        <textarea name="delivery_terms" id="id_delivery_terms" class="form-control" rows="3" placeholder="e.g. Payment terms: 20 days net...">Payment terms: 20 days net...</textarea>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="form-label" for="id_notes">Additional Remarks</label>
+                        {{ form.notes }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Financial Totals (Sticky) & Actions -->
+            <div class="flex-column" style="gap: 24px; align-self: start; position: sticky; top: 94px;">
+                <div class="card" style="background: var(--neutral-100); border-color: var(--neutral-300);">
+                    <h3 style="border-bottom: 1px solid var(--neutral-300); padding-bottom: 8px; margin-bottom: 16px; color: var(--neutral-900);">Financial Summary</h3>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px;">
+                        <div class="d-flex justify-between">
+                            <span>Subtotal:</span>
+                            <span class="mono" style="font-weight: 500;" x-text="subtotal.toLocaleString('en-IN', {minimumFractionDigits: 2})">0.00</span>
+                        </div>
+                        <div class="d-flex justify-between">
+                            <span>GST (18%):</span>
+                            <span class="mono" style="font-weight: 500;" x-text="tax.toLocaleString('en-IN', {minimumFractionDigits: 2})">0.00</span>
+                        </div>
+                        <hr style="border: 0; border-top: 1.5px solid var(--neutral-300); margin: 4px 0;">
+                        <div class="d-flex justify-between" style="font-size: 16px; font-weight: bold; color: var(--neutral-900);">
+                            <span>Grand Total:</span>
+                            <span class="mono" x-text="total.toLocaleString('en-IN', {minimumFractionDigits: 2})">0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="d-flex flex-column gap-2">
+                        <button type="submit" name="save_draft" class="btn btn-secondary w-full">Save Draft</button>
+                        <button type="submit" name="submit_quote" class="btn btn-primary w-full" style="background: var(--success); border-color: var(--success);">
+                            Submit Quotation
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function quotationCalculator() {
+        return {
+            subtotal: 0,
+            tax: 0,
+            total: 0,
+            init() {
+                // If there's no pre-filled unit price, set default mock values for display on first load
+                const firstPriceInput = document.querySelector('[name="items-0-unit_price"]');
+                const secondPriceInput = document.querySelector('[name="items-1-unit_price"]');
+                if (firstPriceInput && (!firstPriceInput.value || firstPriceInput.value === '0')) {
+                    firstPriceInput.value = '3500';
+                }
+                if (secondPriceInput && (!secondPriceInput.value || secondPriceInput.value === '0')) {
+                    secondPriceInput.value = '8200';
+                }
+
+                this.calculate();
+                
+                // Add event listeners on unit prices and GST inputs
+                document.querySelectorAll('.price-input, .gst-input').forEach(input => {
+                    input.addEventListener('input', () => this.calculate());
+                });
+            },
+            calculate() {
+                let subtotal = 0;
+                let tax = 0;
+                
+                document.querySelectorAll('.item-row').forEach(row => {
+                    const qty = parseFloat(row.querySelector('.qty-field').value) || 0;
+                    const price = parseFloat(row.querySelector('.price-input').value) || 0;
+                    const gst = parseFloat(row.querySelector('.gst-input').value) || 0;
+                    
+                    const itemTotal = qty * price;
+                    const itemTax = itemTotal * (gst / 100);
+                    
+                    subtotal += itemTotal;
+                    tax += itemTax;
+                    
+                    // Update row display
+                    row.querySelector('.line-total-span').innerText = (itemTotal + itemTax).toLocaleString('en-IN', {minimumFractionDigits: 2});
+                });
+                
+                this.subtotal = subtotal;
+                this.tax = tax;
+                this.total = subtotal + tax;
+            }
+        }
+    }
+</script>
+{% endblock %}

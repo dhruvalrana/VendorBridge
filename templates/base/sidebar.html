@@ -1,0 +1,94 @@
+<!-- sidebar.html -->
+<aside class="app-sidebar" id="app-sidebar">
+    <div class="sidebar-brand">
+        <i class="fa-solid fa-bridge brand-icon" style="color: #F4A261; font-size: 24px;"></i>
+        <span class="logo-text">VendorBridge</span>
+    </div>
+    
+    <ul class="sidebar-menu">
+        <li class="menu-item {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}">
+            <a href="{% url 'dashboard:index' %}">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Dashboard</span>
+            </a>
+        </li>
+
+        {% if request.user.role == 'officer' or request.user.role == 'manager' or request.user.role == 'admin' %}
+            <li class="menu-item {% if request.resolver_match.app_name == 'vendors' %}active{% endif %}">
+                <a href="{% url 'vendors:list' %}">
+                    <i class="fa-solid fa-handshake"></i>
+                    <span>Vendors</span>
+                </a>
+            </li>
+        {% endif %}
+
+        <li class="menu-item {% if request.resolver_match.app_name == 'rfq' %}active{% endif %}">
+            <a href="{% url 'rfq:list' %}">
+                <i class="fa-solid fa-file-signature"></i>
+                <span>RFQs</span>
+            </a>
+        </li>
+
+        <li class="menu-item {% if request.resolver_match.app_name == 'purchase_orders' %}active{% endif %}">
+            <a href="{% url 'purchase_orders:list' %}">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+                <span>Purchase Orders</span>
+            </a>
+        </li>
+
+        <li class="menu-item {% if request.resolver_match.app_name == 'invoices' %}active{% endif %}">
+            <a href="{% url 'invoices:list' %}">
+                <i class="fa-solid fa-receipt"></i>
+                <span>Invoices</span>
+            </a>
+        </li>
+
+        {% if request.user.role == 'manager' or request.user.role == 'admin' or request.user.role == 'officer' %}
+            <li class="menu-item {% if request.resolver_match.app_name == 'approvals' %}active{% endif %}">
+                <a href="{% url 'approvals:list' %}">
+                    <i class="fa-solid fa-user-check"></i>
+                    <span>Approvals</span>
+                </a>
+            </li>
+        {% endif %}
+
+        {% if request.user.role == 'officer' or request.user.role == 'manager' or request.user.role == 'admin' %}
+            <li class="menu-item {% if request.resolver_match.app_name == 'reports' %}active{% endif %}">
+                <a href="{% url 'reports:dashboard' %}">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Reports</span>
+                </a>
+            </li>
+            
+            <li class="menu-item {% if request.resolver_match.app_name == 'activity' and request.resolver_match.url_name == 'audit_logs' %}active{% endif %}">
+                <a href="{% url 'activity:audit_logs' %}">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Audit Logs</span>
+                </a>
+            </li>
+        {% endif %}
+
+        <li class="menu-item {% if request.resolver_match.app_name == 'activity' and request.resolver_match.url_name == 'notifications' %}active{% endif %}">
+            <a href="{% url 'activity:notifications' %}">
+                <i class="fa-solid fa-bell"></i>
+                <span>Notifications</span>
+            </a>
+        </li>
+    </ul>
+
+    <div class="sidebar-footer">
+        <div class="user-avatar" style="width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 2px solid white;">
+            {{ request.user.username|make_list|first|upper }}
+        </div>
+        <div class="user-info">
+            <span class="user-name">{{ request.user.username }}</span>
+            <span class="user-role">{{ request.user.get_role_display }}</span>
+        </div>
+        <form action="{% url 'accounts:logout' %}" method="post" style="display: inline; margin-left: auto;">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn" style="background: none; border: none; color: var(--sidebar-text); cursor: pointer; font-size: 16px;" title="Logout">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+        </form>
+    </div>
+</aside>

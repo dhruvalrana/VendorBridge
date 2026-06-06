@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Vendors | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Vendor Directory{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="d-flex justify-between align-center mb-3">
+        <div>
+            <h1 style="margin-bottom: 4px; font-size: 28px;">Vendor Directory</h1>
+            <p style="font-size: 14px; color: var(--neutral-600);">View, search, filter and manage partner vendors.</p>
+        </div>
+        {% if request.user.role == 'officer' or request.user.role == 'admin' %}
+            <a href="{% url 'vendors:create' %}" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> Add Vendor
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Search & Quick Filters Header -->
+    <div class="card mb-3" style="padding: 16px;">
+        <div class="d-flex justify-between align-center gap-2 flex-wrap">
+            <div style="position: relative; flex-grow: 1; max-width: 400px; min-width: 250px;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 14px; color: var(--neutral-600); opacity: 0.7;"></i>
+                <input type="search" name="q" placeholder="Search by company, contact, email, GST..." class="form-control" style="padding-left: 40px;"
+                       hx-get="{% url 'vendors:search' %}" hx-trigger="keyup delay:300ms, search" hx-target="#vendors-tbody">
+            </div>
+            
+            <div class="d-flex gap-2">
+                <select name="status" class="form-control" style="width: auto; min-width: 140px;"
+                        hx-get="{% url 'vendors:search' %}" hx-trigger="change" hx-target="#vendors-tbody" name="status_filter">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="blacklisted">Blacklisted</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table content -->
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Ref ID</th>
+                    <th>Company Name</th>
+                    <th>Category</th>
+                    <th>GST Number</th>
+                    <th>Contact Person</th>
+                    <th>Status</th>
+                    <th>Rating</th>
+                    <th style="width: 120px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="vendors-tbody">
+                {% include 'vendors/partials/vendor_rows.html' with vendors=vendors %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

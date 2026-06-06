@@ -1,0 +1,109 @@
+<!-- Stepper + Chain Component -->
+<div style="display: grid; grid-template-columns: 1fr; gap: 24px;">
+    <!-- Vertical Stepper (4 steps) -->
+    <div class="approval-stepper-box">
+        <h4 style="font-size: 15px; text-transform: uppercase; color: var(--neutral-600); margin-bottom: 16px; letter-spacing: 0.5px;">Approval Progress</h4>
+        <div class="vertical-stepper" style="position: relative; padding-left: 28px;">
+            <!-- Connector Line -->
+            <div style="position: absolute; left: 9px; top: 8px; bottom: 8px; width: 2px; border-left: 2px dashed var(--neutral-300); z-index: 1;"></div>
+            
+            <!-- Step 1: Submitted -->
+            <div class="stepper-step" style="position: relative; margin-bottom: 20px; z-index: 2;">
+                <div class="stepper-dot completed" style="position: absolute; left: -28px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--success); display: flex; align-items: center; justify-content: center; color: white; border: 4px solid var(--surface); box-shadow: 0 0 0 1px var(--success);">
+                    <i class="fa-solid fa-check" style="font-size: 9px;"></i>
+                </div>
+                <div style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Step 1 — Submitted</div>
+                <div style="font-size: 11px; color: var(--neutral-600);">Request initiated by procurement officer</div>
+            </div>
+
+            <!-- Step 2: L1 Review -->
+            <div class="stepper-step" style="position: relative; margin-bottom: 20px; z-index: 2;">
+                {% if approval.status == 'approved' or approval.status == 'rejected' or approval.remarks %}
+                    <div class="stepper-dot completed" style="position: absolute; left: -28px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--success); display: flex; align-items: center; justify-content: center; color: white; border: 4px solid var(--surface); box-shadow: 0 0 0 1px var(--success);">
+                        <i class="fa-solid fa-check" style="font-size: 9px;"></i>
+                    </div>
+                {% else %}
+                    <div class="stepper-dot active" style="position: absolute; left: -28px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); border: 4px solid var(--surface); box-shadow: 0 0 0 1px var(--primary);"></div>
+                {% endif %}
+                <div style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Step 2 — L1 Review</div>
+                <div style="font-size: 11px; color: var(--neutral-600);">Preliminary head review of supplier quote</div>
+            </div>
+
+            <!-- Step 3: L2 Approval -->
+            <div class="stepper-step" style="position: relative; margin-bottom: 20px; z-index: 2;">
+                {% if approval.status == 'approved' %}
+                    <div class="stepper-dot completed" style="position: absolute; left: -28px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--success); display: flex; align-items: center; justify-content: center; color: white; border: 4px solid var(--surface); box-shadow: 0 0 0 1px var(--success);">
+                        <i class="fa-solid fa-check" style="font-size: 9px;"></i>
+                    </div>
+                {% elif approval.status == 'rejected' %}
+                    <div class="stepper-dot rejected" style="position: absolute; left: -28px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--danger); display: flex; align-items: center; justify-content: center; color: white; border: 4px solid var(--surface); box-shadow: 0 0 0 1px var(--danger);">
+                        <i class="fa-solid fa-xmark" style="font-size: 9px;"></i>
+                    </div>
+                {% else %}
+                    <div class="stepper-dot pending" style="position: absolute; left: -28px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--neutral-300); border: 4px solid var(--surface); box-shadow: 0 0 0 1px var(--neutral-300);"></div>
+                {% endif %}
+                <div style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Step 3 — L2 Approval</div>
+                <div style="font-size: 11px; color: var(--neutral-600);">Final authorization by Finance / Management</div>
+            </div>
+
+            <!-- Step 4: Generate PO -->
+            <div class="stepper-step" style="position: relative; z-index: 2;">
+                {% if approval.status == 'approved' %}
+                    <div class="stepper-dot completed" style="position: absolute; left: -28px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--success); display: flex; align-items: center; justify-content: center; color: white; border: 4px solid var(--surface); box-shadow: 0 0 0 1px var(--success);">
+                        <i class="fa-solid fa-check" style="font-size: 9px;"></i>
+                    </div>
+                {% else %}
+                    <div class="stepper-dot pending" style="position: absolute; left: -28px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--neutral-300); border: 4px solid var(--surface); box-shadow: 0 0 0 1px var(--neutral-300);"></div>
+                {% endif %}
+                <div style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Step 4 — Generate PO</div>
+                <div style="font-size: 11px; color: var(--neutral-600);">Auto-issuing procurement order documents</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Approver Timeline Block -->
+    <div style="border-top: 1px solid var(--neutral-300); padding-top: 16px;">
+        <h4 style="font-size: 15px; text-transform: uppercase; color: var(--neutral-600); margin-bottom: 16px; letter-spacing: 0.5px;">Approvers List</h4>
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- L1 Approver -->
+            <div style="display: flex; gap: 12px; align-items: flex-start;">
+                <div style="padding: 6px; border-radius: 50%; background: var(--success-soft); color: var(--success);">
+                    <i class="fa-solid fa-circle-check" style="font-size: 16px;"></i>
+                </div>
+                <div>
+                    <div style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Rahul Mehta (Procurement head)</div>
+                    <div style="font-size: 12px; color: var(--neutral-600);">Approved on May 20, 10:32 AM</div>
+                </div>
+            </div>
+
+            <!-- L2 Approver -->
+            <div style="display: flex; gap: 12px; align-items: flex-start;">
+                {% if approval.status == 'approved' %}
+                    <div style="padding: 6px; border-radius: 50%; background: var(--success-soft); color: var(--success);">
+                        <i class="fa-solid fa-circle-check" style="font-size: 16px;"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Priya Shah (Finance Manager)</div>
+                        <div style="font-size: 12px; color: var(--neutral-600);">Approved on {{ approval.decided_at|date:"M d, H:i A" }}</div>
+                    </div>
+                {% elif approval.status == 'rejected' %}
+                    <div style="padding: 6px; border-radius: 50%; background: var(--danger-soft); color: var(--danger);">
+                        <i class="fa-solid fa-circle-xmark" style="font-size: 16px;"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Priya Shah (Finance Manager)</div>
+                        <div style="font-size: 12px; color: var(--neutral-600);">Rejected on {{ approval.decided_at|date:"M d, H:i A" }}</div>
+                    </div>
+                {% else %}
+                    <div style="padding: 6px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);">
+                        <i class="fa-solid fa-hourglass-half" style="font-size: 16px;"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Priya Shah (Finance Manager)</div>
+                        <div style="font-size: 12px; color: var(--neutral-600);">Awaiting decision &middot; Assigned May 21</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>

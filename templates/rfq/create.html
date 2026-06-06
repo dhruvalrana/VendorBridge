@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create RFQ | VendorBridge{% endblock %}
+{% block breadcrumb_active %}New RFQ Request{% endblock %}
+
+{% block content %}
+<div class="fade-in" style="max-width: 900px; margin: 0 auto;" x-data="{
+    step: 1,
+    validateStep(s) {
+        if (s === 1) {
+            const title = document.getElementById('id_title').value;
+            const category = document.getElementById('id_category').value;
+            const deadline = document.getElementById('id_deadline').value;
+            return title && category && deadline;
+        }
+        if (s === 2) {
+            // Ensure at least one item name and quantity is filled out
+            const firstItemName = document.querySelector('[name=\'items-0-item_name\']');
+            const firstItemQty = document.querySelector('[name=\'items-0-quantity\']');
+            return firstItemName && firstItemName.value && firstItemQty && firstItemQty.value;
+        }
+        return true;
+    }
+}">
+    <div class="mb-3">
+        <a href="{% url 'rfq:list' %}" style="font-weight: 600; font-size: 13px; color: var(--primary); text-decoration: none;">
+            <i class="fa-solid fa-arrow-left"></i> Back to RFQs
+        </a>
+        <h1 style="margin-top: 8px; margin-bottom: 4px; font-size: 28px;">Create RFQ</h1>
+        <p style="font-size: 14px; color: var(--neutral-600);">Follow the 3-step wizard to set up and issue your Request for Quotation.</p>
+    </div>
+
+    <!-- Include Step Wizard Stepper Partials -->
+    {% include 'partials/step_wizard.html' %}
+
+    <form method="post" action="{% url 'rfq:create' %}" id="rfq-wizard-form" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="status_action" id="status-action" value="draft">
+
+        <!-- STEP 1: RFQ Details -->
+        <div x-show="step === 1" class="card fade-in">
+            <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 20px; color: var(--neutral-900);">Step 1: RFQ Details</h3>
+            
+            <div class="form-group">
+                <label class="form-label" for="id_title">RFQ Title *</label>
+                <input type="text" name="title" id="id_title" class="form-control {% if form.title.errors %}is-invalid{% endif %}" placeholder="e.g. office furniture procurement q2" value="{{ form.title.value|default:'' }}" required>
+                {% if form.title.errors %}
+                    <div class="invalid-feedback">{{ form.title.errors|join:", " }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="id_category">Category *</label>
+                    <select name="category" id="id_category" class="form-control {% if form.category.errors %}is-invalid{% endif %}" required>
+                        <option value="">Select Category...</option>
+                        {% for cat in form.category.field.queryset %}
+                            <option value="{{ cat.pk }}" {% if form.category.value == cat.pk %}selected{% endif %}>{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if form.category.errors %}
+                        <div class="invalid-feedback">{{ form.category.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="id_deadline">Deadline *</label>
+                    <!-- Show format placeholder 15 June 2025 -->
+                    <input type="text" name="deadline" id="id_deadline" class="form-control {% if form.deadline.errors %}is-invalid{% endif %}" value="{{ form.deadline.value|default:'' }}" placeholder="15 June 2025" required>
+                    {% if form.deadline.errors %}
+                        <div class="invalid-feedback">{{ form.deadline.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label class="form-label" for="id_notes">Description</label>
+                <textarea name="notes" id="id_notes" class="form-control" rows="4" placeholder="e.g. Ergonomic chairs and standing desks for 3rd floor">{{ form.notes.value|default:'' }}</textarea>
+            </div>
+
+            <div class="d-flex justify-end mt-3">
+                <button type="button" @click="if(validateStep(1)) { step = 2; } else { alert('Please fill in all required fields marked with *'); }" class="btn btn-primary">
+                    Next: Line Items <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- STEP 2: Line Items -->
+        <div x-show="step === 2" class="card fade-in">
+            <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 16px; color: var(--neutral-900);">Step 2: Line Items</h3>
+            
+            {{ items.management_form }}
+            {% if items.non_form_errors %}
+                <div class="card badge--danger mb-2" style="padding: 10px;">
+                    {{ items.non_form_errors|join:", " }}
+                </div>
+            {% endif %}
+
+            <div style="display: flex; flex-direction: column; gap: 16px;" id="formset-container">
+                {% for item_form in items %}
+                    <div class="p-3 formset-row" style="border: 1px solid var(--neutral-300); border-radius: var(--radius-md); background: var(--neutral-100); position: relative;">
+                        <div class="d-flex justify-between align-center mb-2">
+                            <span class="item-counter-label" style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">Item #{{ forloop.counter }}</span>
+                            {% if items.can_delete %}
+                                <div class="form-check" style="margin-bottom: 0;">
+                                    <input type="checkbox" name="{{ item_form.prefix }}-DELETE" id="id_{{ item_form.prefix }}-DELETE" class="form-check-input">
+                                    <label class="form-check-label" style="font-size: 12px; color: var(--danger); font-weight: 600;" for="id_{{ item_form.prefix }}-DELETE">Remove Row</label>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        {{ item_form.id }}
+                        
+                        <div class="form-group mb-2">
+                            <label class="form-label" style="font-size: 12px;">Item Name / Model *</label>
+                            {% if forloop.first %}
+                                <input type="text" name="{{ item_form.prefix }}-item_name" id="id_{{ item_form.prefix }}-item_name" class="form-control" placeholder="e.g. Ergonomic chair" value="{{ item_form.item_name.value|default:'' }}" required>
+                            {% elif forloop.counter == 2 %}
+                                <input type="text" name="{{ item_form.prefix }}-item_name" id="id_{{ item_form.prefix }}-item_name" class="form-control" placeholder="e.g. Standing desks" value="{{ item_form.item_name.value|default:'' }}">
+                            {% else %}
+                                {{ item_form.item_name }}
+                            {% endif %}
+                        </div>
+
+                        <div class="form-row mb-2">
+                            <div class="form-group">
+                                <label class="form-label" style="font-size: 12px;">Quantity *</label>
+                                {% if forloop.first %}
+                                    <input type="number" step="any" name="{{ item_form.prefix }}-quantity" id="id_{{ item_form.prefix }}-quantity" class="form-control" placeholder="e.g. 25" value="{{ item_form.quantity.value|default:'' }}" required>
+                                {% elif forloop.counter == 2 %}
+                                    <input type="number" step="any" name="{{ item_form.prefix }}-quantity" id="id_{{ item_form.prefix }}-quantity" class="form-control" placeholder="e.g. 10" value="{{ item_form.quantity.value|default:'' }}">
+                                {% else %}
+                                    {{ item_form.quantity }}
+                                {% endif %}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" style="font-size: 12px;">Unit *</label>
+                                {% if forloop.first %}
+                                    <input type="text" name="{{ item_form.prefix }}-unit" id="id_{{ item_form.prefix }}-unit" class="form-control" placeholder="e.g. NOS" value="{{ item_form.unit.value|default:'' }}" required>
+                                {% elif forloop.counter == 2 %}
+                                    <input type="text" name="{{ item_form.prefix }}-unit" id="id_{{ item_form.prefix }}-unit" class="form-control" placeholder="e.g. NOS" value="{{ item_form.unit.value|default:'' }}">
+                                {% else %}
+                                    {{ item_form.unit }}
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-2">
+                            <label class="form-label" style="font-size: 12px;">Technical Specifications</label>
+                            {{ item_form.specification }}
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" style="font-size: 12px;">Notes</label>
+                            {{ item_form.notes }}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Add line item button at bottom of table -->
+            <button type="button" onclick="addLineItem()" class="btn btn-secondary mt-3" style="width: 100%; border-style: dashed; padding: 10px;">
+                <i class="fa-solid fa-plus"></i> Add Line Item
+            </button>
+
+            <div class="d-flex justify-between mt-4" style="border-top: 1px solid var(--neutral-300); padding-top: 20px;">
+                <button type="button" @click="step = 1" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left"></i> Back
+                </button>
+                <button type="button" @click="if(validateStep(2)) { step = 3; } else { alert('Please fill in Name and Quantity for the first item.'); }" class="btn btn-primary">
+                    Next: Assignment <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- STEP 3: Vendor Assignment + Attachments -->
+        <div x-show="step === 3" class="card fade-in" x-data="{ vendorSearch: '' }">
+            <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 16px; color: var(--neutral-900);">Step 3: Assignment & Attachments</h3>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h4 style="margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--neutral-600);">Assign Vendors</h4>
+                <a href="{% url 'vendors:create' %}" target="_blank" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 12px;">
+                    <i class="fa-solid fa-plus"></i> Add Vendor
+                </a>
+            </div>
+
+            <input type="text" x-model="vendorSearch" placeholder="Search vendors..." class="form-control mb-3" style="font-size: 13px;">
+
+            <div style="max-height: 240px; overflow-y: auto; padding: 12px; border: 1px solid var(--neutral-300); border-radius: var(--radius-md); background: var(--surface); margin-bottom: 24px;">
+                <!-- Pre-assigned examples shown: Infra Supplies Pvt ltd, Techcore LTD -->
+                {% for vendor_id, vendor_name in form.fields.invited_vendors.choices %}
+                    <div class="form-check" style="margin-bottom: 10px;" x-show="'{{ vendor_name|escapejs }}'.toLowerCase().includes(vendorSearch.toLowerCase())">
+                        <input type="checkbox" name="invited_vendors" value="{{ vendor_id }}" id="vendor_check_{{ vendor_id }}" class="form-check-input"
+                               {% if vendor_id in form.invited_vendors.value %}checked{% endif %}>
+                        <label class="form-check-label" for="vendor_check_{{ vendor_id }}" style="font-size: 13px;">
+                            {{ vendor_name }}
+                            {% if vendor_name == "Infra Supplies Pvt Ltd" or vendor_name == "Techcore LTD" %}
+                                <span style="font-size: 11px; color: var(--primary); font-weight: bold; margin-left: 6px;">(Pre-assigned)</span>
+                            {% endif %}
+                        </label>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Attachments zone -->
+            <h4 style="margin-top: 0; margin-bottom: 12px; font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--neutral-600);">Attachments Zone</h4>
+            <div style="border: 2px dashed var(--neutral-300); border-radius: var(--radius-md); padding: 30px; text-align: center; background: var(--neutral-100); cursor: pointer; position: relative;"
+                 onclick="document.getElementById('attachments-file-input').click()">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 36px; color: var(--primary); opacity: 0.8; margin-bottom: 12px;"></i>
+                <div style="font-size: 14px; font-weight: 600; color: var(--neutral-900); margin-bottom: 4px;">Drag & drop files or click to upload</div>
+                <div style="font-size: 11px; color: var(--neutral-600);">PDF, Doc, Image up to 10MB</div>
+                <input type="file" id="attachments-file-input" name="rfq_files" style="display: none;" multiple>
+                <div id="file-list-preview" style="margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--primary);"></div>
+            </div>
+
+            <div class="d-flex justify-between mt-4" style="border-top: 1px solid var(--neutral-300); padding-top: 20px;">
+                <button type="button" @click="step = 2" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left"></i> Back
+                </button>
+                <div class="d-flex gap-2">
+                    <!-- Save as Draft (secondary) -->
+                    <button type="submit" onclick="document.getElementById('status-action').value = 'draft';" class="btn btn-secondary">
+                        Save as Draft
+                    </button>
+                    <!-- Save & Send to Vendors (primary) -->
+                    <button type="submit" onclick="document.getElementById('status-action').value = 'open';" class="btn btn-primary">
+                        Save & Send to Vendors
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        flatpickr("#id_deadline", {
+            enableTime: true,
+            dateFormat: "d F Y H:i", // Displays e.g. "15 June 2025 14:00"
+            minDate: "today"
+        });
+
+        const fileInput = document.getElementById('attachments-file-input');
+        const fileListPreview = document.getElementById('file-list-preview');
+        if (fileInput && fileListPreview) {
+            fileInput.addEventListener('change', function() {
+                const names = Array.from(this.files).map(f => f.name).join(', ');
+                fileListPreview.textContent = names ? 'Selected: ' + names : '';
+            });
+        }
+    });
+
+    function addLineItem() {
+        const formsetContainer = document.getElementById('formset-container');
+        const totalForms = document.getElementById('id_items-TOTAL_FORMS');
+        const currentFormCount = parseInt(totalForms.value);
+        
+        // Grab first formset row template
+        const rows = formsetContainer.querySelectorAll('.formset-row');
+        const firstForm = rows[0];
+        
+        if (firstForm) {
+            const newForm = firstForm.cloneNode(true);
+            
+            // Clear input values and fix name prefix
+            const regex = new RegExp('items-0-', 'g');
+            newForm.innerHTML = newForm.innerHTML.replace(regex, `items-${currentFormCount}-`);
+            
+            // Update labels and counter IDs
+            const label = newForm.querySelector('.item-counter-label');
+            if (label) label.textContent = `Item #${currentFormCount + 1}`;
+            
+            const inputs = newForm.querySelectorAll('input, select, textarea');
+            inputs.forEach(input => {
+                if (input.type === 'checkbox' || input.type === 'radio') {
+                    input.checked = false;
+                } else {
+                    input.value = '';
+                }
+                // Fix ids and names
+                const idAttr = input.getAttribute('id');
+                const nameAttr = input.getAttribute('name');
+                if (idAttr) input.setAttribute('id', idAttr.replace('items-0-', `items-${currentFormCount}-`));
+                if (nameAttr) input.setAttribute('name', nameAttr.replace('items-0-', `items-${currentFormCount}-`));
+            });
+
+            // Make sure the remove row checkbox is unchecked and points to correct name
+            const removeCheck = newForm.querySelector('.form-check-input');
+            const removeLabel = newForm.querySelector('.form-check-label');
+            if (removeCheck) {
+                removeCheck.checked = false;
+                removeCheck.setAttribute('name', `items-${currentFormCount}-DELETE`);
+                removeCheck.setAttribute('id', `id_items-${currentFormCount}-DELETE`);
+            }
+            if (removeLabel) {
+                removeLabel.setAttribute('for', `id_items-${currentFormCount}-DELETE`);
+            }
+            
+            formsetContainer.appendChild(newForm);
+            totalForms.value = currentFormCount + 1;
+        }
+    }
+</script>
+{% endblock %}

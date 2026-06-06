@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ rfq.rfq_number }} | VendorBridge{% endblock %}
+{% block breadcrumb_active %}{{ rfq.rfq_number }}{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Back link -->
+    <div class="mb-3">
+        <a href="{% url 'rfq:list' %}" style="font-weight: 600; font-size: 13px;">
+            <i class="fa-solid fa-arrow-left"></i> Back to RFQs
+        </a>
+    </div>
+
+    <!-- RFQ Header Info Card -->
+    <div class="card mb-3">
+        <div class="d-flex justify-between align-center flex-wrap gap-2">
+            <div>
+                <div class="d-flex align-center gap-2">
+                    <h1 style="margin-bottom: 0; font-size: 26px;">{{ rfq.title }}</h1>
+                    {% if rfq.status == 'draft' %}
+                        <span class="badge badge--neutral">Draft</span>
+                    {% elif rfq.status == 'open' %}
+                        <span class="badge badge--primary">Open</span>
+                    {% elif rfq.status == 'under_evaluation' %}
+                        <span class="badge badge--warning">Under Evaluation</span>
+                    {% elif rfq.status == 'closed' %}
+                        <span class="badge badge--success">Closed</span>
+                    {% elif rfq.status == 'cancelled' %}
+                        <span class="badge badge--danger">Cancelled</span>
+                    {% endif %}
+                </div>
+                <p style="font-size: 14px; margin-top: 4px; color: var(--neutral-600);">
+                    RFQ Reference: <strong>{{ rfq.rfq_number }}</strong> &middot; Category: <span class="badge badge--primary">{{ rfq.category.name|default:"Unassigned" }}</span>
+                </p>
+            </div>
+
+            <!-- RFQ Actions based on role and status -->
+            <div class="d-flex align-center gap-2">
+                {% if request.user.role == 'officer' or request.user.role == 'admin' %}
+                    {% if rfq.status == 'draft' %}
+                        <form action="{% url 'rfq:send' rfq.pk %}" method="post" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa-solid fa-paper-plane"></i> Publish & Send to Vendors
+                            </button>
+                        </form>
+                        <a href="{% url 'rfq:edit' rfq.pk %}" class="btn btn-secondary">
+                            <i class="fa-solid fa-pen"></i> Edit Draft
+                        </a>
+                    {% endif %}
+                {% endif %}
+
+                {% if request.user.role == 'vendor' %}
+                    {% if rfq.status == 'open' %}
+                        {% if vendor_quotation %}
+                            <div class="d-flex align-center gap-2">
+                                <span class="badge badge--success"><i class="fa-solid fa-check"></i> Quote Submitted</span>
+                                <a href="{% url 'quotations:submit_quotation' rfq.pk %}" class="btn btn-secondary">
+                                    <i class="fa-solid fa-pen-to-square"></i> Edit Submission
+                                </a>
+                            </div>
+                        {% else %}
+                            <a href="{% url 'quotations:submit_quotation' rfq.pk %}" class="btn btn-primary">
+                                <i class="fa-solid fa-file-import"></i> Submit Quotation
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                {% endif %}
+
+                {% if not request.user.is_vendor and submitted_quotations %}
+                    <a href="{% url 'quotations:compare_quotations' rfq.pk %}" class="btn btn-primary">
+                        <i class="fa-solid fa-code-compare"></i> Compare Quotations ({{ submitted_quotations.count }})
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- RFQ Content Layout Split -->
+    <div class="grid-main-aside">
+        <!-- LEFT: Items Requested Table -->
+        <div class="flex-column" style="gap: 24px;">
+            <div class="card">
+                <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 20px;">Requested Items List</h3>
+                <div class="table-responsive" style="margin-bottom: 0;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th>Item Description</th>
+                                <th>Specifications</th>
+                                <th style="width: 100px;">Qty</th>
+                                <th style="width: 80px;">Unit</th>
+                                <th>Item Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in rfq.items.all %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td><strong>{{ item.item_name }}</strong></td>
+                                    <td><span style="font-size: 13px;">{{ item.specification|default:"-" }}</span></td>
+                                    <td class="mono">{{ item.quantity }}</td>
+                                    <td>{{ item.unit }}</td>
+                                    <td class="text-muted" style="font-size: 12px;">{{ item.notes|default:"-" }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">No items registered for this RFQ.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Internal/Vendor notes -->
+            {% if rfq.notes %}
+                <div class="card">
+                    <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 12px;">Terms & Conditions / Internal Notes</h3>
+                    <p style="font-size: 14px; line-height: 1.6; color: var(--neutral-600);">{{ rfq.notes }}</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- RIGHT: Timeline / invited vendors list -->
+        <div class="flex-column" style="gap: 24px; align-self: start;">
+            <!-- Timeline details card -->
+            <div class="card">
+                <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 16px;">RFQ Lifecycle Timeline</h3>
+                
+                <div class="timeline">
+                    <div class="timeline-item completed">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <strong>RFQ Drafted</strong>
+                            <div class="timeline-time">Created by {{ rfq.created_by.username }}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item {% if rfq.status != 'draft' %}completed{% else %}active{% endif %}">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <strong>Published to Bidding</strong>
+                            <div class="timeline-time">Deadline: {{ rfq.deadline|date:"M d, Y H:i" }}</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item {% if rfq.status == 'under_evaluation' or rfq.status == 'closed' %}completed{% elif rfq.status == 'open' %}active{% endif %}">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <strong>Evaluation Stage</strong>
+                            <div class="timeline-time">Comparing quotations received</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item {% if rfq.status == 'closed' %}completed{% endif %}">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <strong>Closed / PO Awarded</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Invited Vendors lists (Only visible to Officers/Managers/Admins) -->
+            {% if not request.user.is_vendor %}
+                <div class="card">
+                    <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 16px;">Invited Suppliers ({{ rfq.invited_vendors.count }})</h3>
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        {% for vendor in rfq.invited_vendors.all %}
+                            <div class="d-flex justify-between align-center" style="padding: 8px; border-radius: var(--radius-md); background: var(--neutral-100);">
+                                <div>
+                                    <div style="font-weight: 600; font-size: 13px; color: var(--neutral-900);">{{ vendor.company_name }}</div>
+                                    <div style="font-size: 11px; color: var(--neutral-600);">Rating: <i class="fa-solid fa-star" style="color: var(--accent);"></i> {{ vendor.rating }}</div>
+                                </div>
+                                <a href="{% url 'vendors:detail' vendor.pk %}" class="btn btn-ghost" style="padding: 4px;" title="View supplier profile">
+                                    <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 12px;"></i>
+                                </a>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted text-center" style="font-size: 13px;">No vendors assigned to this RFQ request.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+<!-- topbar.html -->
+<header class="app-header">
+    <div class="header-left">
+        <button id="toggle-sidebar" class="toggle-sidebar-btn">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="breadcrumbs" style="font-size: 14px; font-weight: 500; color: var(--neutral-600);">
+            <span style="font-weight: 600; color: var(--neutral-900);">
+                {% block breadcrumb_active %}{% endblock %}
+            </span>
+        </div>
+    </div>
+
+    <div class="header-actions">
+        <!-- Notifications dropdown using Alpine.js for dropdown visibility -->
+        <div x-data="{ open: false }" class="notification-wrapper" style="position: relative;">
+            <button @click="open = !open" class="btn btn-ghost" style="position: relative; padding: 8px;">
+                <i class="fa-regular fa-bell" style="font-size: 20px;"></i>
+                {% if unread_notifications_count > 0 %}
+                    <span class="bell-badge" style="position: absolute; top: 0; right: 0; background: var(--danger); color: white; border-radius: 50%; font-size: 10px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 2px solid var(--surface);">
+                        {{ unread_notifications_count }}
+                    </span>
+                {% endif %}
+            </button>
+
+            <!-- Dropdown panel -->
+            <div x-show="open" @click.away="open = false" x-transition class="card" style="position: absolute; right: 0; top: 45px; width: 320px; z-index: 200; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+                <div class="d-flex justify-between align-center" style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px;">
+                    <span style="font-weight: 600; color: var(--neutral-900);">Notifications</span>
+                    {% if unread_notifications_count > 0 %}
+                        <form action="{% url 'activity:mark_all_read' %}" method="post">
+                            {% csrf_token %}
+                            <button type="submit" style="background: none; border: none; font-size: 11px; color: var(--primary); cursor: pointer; font-weight: 500;">Mark all read</button>
+                        </form>
+                    {% endif %}
+                </div>
+
+                <div style="max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+                    {% if unread_notifications %}
+                        {% for notif in unread_notifications %}
+                            <div class="d-flex align-center justify-between" style="font-size: 13px; padding: 8px; border-radius: var(--radius-md); background: var(--neutral-100);">
+                                <a href="{% if notif.related_url %}{{ notif.related_url }}{% else %}#{% endif %}" style="color: var(--neutral-900); flex-grow: 1; margin-right: 8px;">
+                                    <div style="font-weight: 600;">{{ notif.title }}</div>
+                                    <div style="font-size: 11px; opacity: 0.8;">{{ notif.message }}</div>
+                                </a>
+                                <form action="{% url 'activity:mark_read' notif.pk %}" method="post" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-ghost" style="padding: 4px;" title="Dismiss">
+                                        <i class="fa-solid fa-check" style="font-size: 11px; color: var(--success);"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted" style="padding: 16px; font-size: 13px;">
+                            No new notifications
+                        </div>
+                    {% endif %}
+                </div>
+                <div style="border-top: 1px solid var(--neutral-100); padding-top: 8px; text-align: center;">
+                    <a href="{% url 'activity:notifications' %}" style="font-size: 12px; font-weight: 600; color: var(--primary);">View all notifications</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Role Badge -->
+        <span class="badge badge--neutral">
+            {{ request.user.role|upper }}
+        </span>
+    </div>
+</header>

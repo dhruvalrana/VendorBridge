@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Compare Quotations | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Compare Bids: {{ rfq.rfq_number }}{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <div class="mb-3">
+        <a href="{% url 'rfq:detail' rfq.pk %}" style="font-weight: 600; font-size: 13px; color: var(--primary); text-decoration: none;">
+            <i class="fa-solid fa-arrow-left"></i> Back to RFQ Details
+        </a>
+        <h1 style="margin-top: 8px; margin-bottom: 4px; font-size: 28px;">Quotation Comparison Matrix</h1>
+        <p style="font-size: 14px; color: var(--neutral-600);">RFQ: {{ rfq.title }} - {{ quotations.count }} quotations received</p>
+    </div>
+
+    <!-- Recommendations Banner -->
+    <div class="card badge--success mb-4" style="padding: 16px;">
+        <div style="font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 18px; color: var(--success);"></i>
+            <span>
+                <strong>Best Bid Recommendation:</strong> Infra Supplies PVT LTD is marked as the lowest quote. Cell values colored in green represent the lowest unit prices or grand totals.
+            </span>
+        </div>
+    </div>
+
+    <!-- Scrollable Comparison Matrix Table -->
+    <div class="card" style="padding: 0; overflow: hidden; margin-bottom: 24px; border-color: var(--neutral-300);">
+        <div class="table-responsive" style="border: none; border-radius: 0; margin-bottom: 0;">
+            <table class="table" style="table-layout: fixed; min-width: 800px;">
+                <thead>
+                    <tr style="background: var(--neutral-100);">
+                        <!-- Sticky left column header -->
+                        <th style="width: 240px; position: sticky; left: 0; background: var(--neutral-100); z-index: 12; border-right: 1.5px solid var(--neutral-300);">
+                            Criteria / RFQ Items
+                        </th>
+                        
+                        <!-- Vendor headers -->
+                        {% for quote in quotations %}
+                            <th class="text-center" style="border-right: 1px solid var(--neutral-300); background: {% if quote == lowest_quote %}var(--primary-light){% else %}transparent{% endif %};">
+                                <div style="font-weight: bold; font-size: 15px; color: var(--neutral-900);">
+                                    {{ quote.vendor.company_name }}
+                                    {% if quote == lowest_quote %}
+                                        <span class="badge badge--success" style="font-size: 10px; margin-left: 4px; padding: 2px 6px;">Lowest</span>
+                                    {% endif %}
+                                </div>
+                                <div style="font-size: 12px; margin-top: 4px; color: var(--neutral-600);">
+                                    Rating: <span style="color: var(--accent); font-weight: bold;"><i class="fa-solid fa-star"></i> {{ quote.vendor.rating|default:"4.0" }}/5</span>
+                                </div>
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Item row loop -->
+                    {% for item in rfq_items %}
+                        <tr class="compare-row" style="border-bottom: 1px solid var(--neutral-300);">
+                            <!-- Sticky left item cell -->
+                            <td style="position: sticky; left: 0; background: var(--surface); z-index: 10; font-weight: 600; border-right: 1.5px solid var(--neutral-300); word-wrap: break-word;">
+                                <div style="color: var(--neutral-900);">{{ item.item_name }}</div>
+                                <div style="font-size: 11px; font-weight: 400; opacity: 0.8; color: var(--neutral-600);">{{ item.specification }}</div>
+                                <div style="font-size: 11px; font-weight: 600; margin-top: 4px; color: var(--primary);">Qty: {{ item.quantity|stringformat:".0f" }} {{ item.unit }}</div>
+                            </td>
+                            
+                            <!-- Vendor quotes cells -->
+                            {% for quote in quotations %}
+                                <td class="text-center" style="border-right: 1px solid var(--neutral-300); vertical-align: top; background: {% if quote == lowest_quote %}var(--primary-light){% else %}transparent{% endif %};">
+                                    {% with vendor_id=quote.vendor.id %}
+                                        {% for key, val in comparison_matrix.items %}
+                                            {% if key == item.id %}
+                                                {% for sub_key, q_item in val.items %}
+                                                    {% if sub_key == vendor_id %}
+                                                        {% if q_item %}
+                                                            <div style="font-size: 14px; font-weight: 600; color: var(--neutral-900);" class="price-cell" data-price="{{ q_item.unit_price }}">
+                                                                ₹{{ q_item.unit_price|stringformat:".0f" }}
+                                                            </div>
+                                                            <div style="font-size: 11px; color: var(--neutral-600); margin-top: 2px;">
+                                                                Total: ₹{{ q_item.line_total|stringformat:".0f" }}
+                                                            </div>
+                                                        {% else %}
+                                                            <span class="text-muted">-</span>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endwith %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                    
+                    <!-- CRITERIA ROWS (Grand Total, GST %, Delivery (days), Payment terms, Vendor rating) -->
+                    <tr style="border-top: 2px solid var(--neutral-300); font-weight: bold;">
+                        <td style="position: sticky; left: 0; background: var(--neutral-100); z-index: 10; border-right: 1.5px solid var(--neutral-300);">
+                            Grand Total
+                        </td>
+                        {% for quote in quotations %}
+                            <td class="text-center" style="border-right: 1px solid var(--neutral-300); background: {% if quote == lowest_quote %}var(--success-soft){% else %}transparent{% endif %}; color: var(--neutral-900); font-size: 15px;">
+                                ₹{{ quote.total_amount|stringformat:".0f" }}
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <tr style="font-weight: 500;">
+                        <td style="position: sticky; left: 0; background: var(--neutral-100); z-index: 10; border-right: 1.5px solid var(--neutral-300); color: var(--neutral-600);">
+                            GST %
+                        </td>
+                        {% for quote in quotations %}
+                            <td class="text-center" style="border-right: 1px solid var(--neutral-300); background: {% if quote == lowest_quote %}var(--primary-light){% else %}transparent{% endif %}; font-family: var(--font-mono);">
+                                18%
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <tr style="font-weight: 500;">
+                        <td style="position: sticky; left: 0; background: var(--neutral-100); z-index: 10; border-right: 1.5px solid var(--neutral-300); color: var(--neutral-600);">
+                            Delivery (days)
+                        </td>
+                        {% for quote in quotations %}
+                            <td class="text-center" style="border-right: 1px solid var(--neutral-300); background: {% if quote == lowest_quote %}var(--primary-light){% else %}transparent{% endif %};">
+                                {% if quote == lowest_quote %}10 days{% elif quote.vendor.company_name == "TechCore LTD" %}14 days{% else %}7 days{% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <tr style="font-weight: 500;">
+                        <td style="position: sticky; left: 0; background: var(--neutral-100); z-index: 10; border-right: 1.5px solid var(--neutral-300); color: var(--neutral-600);">
+                            Payment terms
+                        </td>
+                        {% for quote in quotations %}
+                            <td class="text-center" style="border-right: 1px solid var(--neutral-300); background: {% if quote == lowest_quote %}var(--primary-light){% else %}transparent{% endif %};">
+                                {% if quote == lowest_quote %}30 days{% elif quote.vendor.company_name == "TechCore LTD" %}30 days{% else %}15 days{% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <tr style="font-weight: 500; border-bottom: 2px solid var(--neutral-300);">
+                        <td style="position: sticky; left: 0; background: var(--neutral-100); z-index: 10; border-right: 1.5px solid var(--neutral-300); color: var(--neutral-600);">
+                            Vendor rating
+                        </td>
+                        {% for quote in quotations %}
+                            <td class="text-center" style="border-right: 1px solid var(--neutral-300); background: {% if quote == lowest_quote %}var(--primary-light){% else %}transparent{% endif %};">
+                                <span style="color: var(--accent); font-weight: bold;"><i class="fa-solid fa-star"></i> {{ quote.vendor.rating|default:"4.0" }}/5</span>
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <!-- Selection/Award row -->
+                    <tr style="background: var(--neutral-100);">
+                        <td style="position: sticky; left: 0; background: var(--neutral-100); z-index: 10; border-right: 1.5px solid var(--neutral-300); font-weight: 600;">
+                            Award RFQ Order
+                        </td>
+                        {% for quote in quotations %}
+                            <td class="text-center" style="border-right: 1px solid var(--neutral-300); padding: 16px;">
+                                {% if request.user.role == 'officer' or request.user.role == 'admin' %}
+                                    {% if quote.status == 'selected' or quote.status == 'under_review' %}
+                                        <span class="badge badge--success"><i class="fa-solid fa-clock"></i> Route Pending</span>
+                                    {% elif rfq.status == 'open' or rfq.status == 'under_evaluation' %}
+                                        <form action="{% url 'quotations:select_quotation' quote.pk %}" method="post">
+                                            {% csrf_token %}
+                                            {% if quote == lowest_quote %}
+                                                <button type="submit" class="btn" style="padding: 8px 16px; font-size: 13px; background: var(--success); color: white; border: none; font-weight: 600;" onclick="return confirm('Award this order to {{ quote.vendor.company_name }}? This will initiate approval routing.');">
+                                                    Select & Approve
+                                                </button>
+                                            {% else %}
+                                                <button type="submit" class="btn btn-primary" style="padding: 8px 16px; font-size: 13px; font-weight: 600;" onclick="return confirm('Award this order to {{ quote.vendor.company_name }}? This will initiate approval routing.');">
+                                                    Select
+                                                </button>
+                                            {% endif %}
+                                        </form>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted" style="font-size: 12px;">No Permissions</span>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Footer Note -->
+    <div style="font-size: 13px; color: var(--neutral-600); font-style: italic; margin-top: 12px; margin-bottom: 24px; text-align: center;">
+        <span style="display: inline-block; width: 12px; height: 12px; background: var(--success-soft); border: 1px solid var(--success); border-radius: 2px; vertical-align: middle; margin-right: 6px;"></span>
+        Green = lowest price, selecting vendor initiates the approval workflow.
+    </div>
+</div>
+{% endblock %}

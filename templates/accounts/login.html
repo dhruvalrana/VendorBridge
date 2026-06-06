@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Login | VendorBridge{% endblock %}
+
+{% block auth_content %}
+<div class="auth-split-layout">
+    <!-- Left panel (Teal Mesh Gradient brand area) -->
+    <div class="auth-visual-panel">
+        <div style="max-width: 460px;">
+            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+                <i class="fa-solid fa-bridge" style="font-size: 48px; color: var(--accent);"></i>
+                <h1 style="color: white; font-size: 38px; margin-bottom: 0;">VendorBridge</h1>
+            </div>
+            <p style="font-size: 16px; opacity: 0.9; line-height: 1.6; margin-bottom: 32px;">
+                Procurement & Vendor Management ERP. Simplify request workflows, compare vendor quotes, manage purchase orders, track invoices, and analyze spending in a single modern interface.
+            </p>
+            <div style="font-size: 12px; opacity: 0.6;">
+                &copy; 2026 VendorBridge Corporation. All rights reserved.
+            </div>
+        </div>
+    </div>
+
+    <!-- Right panel (White Form card area) -->
+    <div class="auth-form-panel">
+        <div class="auth-form-card">
+            <h2 style="font-size: 24px; margin-bottom: 8px;">Welcome back</h2>
+            <p style="font-size: 13px; color: var(--neutral-600); margin-bottom: 28px;">
+                Enter your credentials below to access the ERP platform.
+            </p>
+
+            <form method="post" action="{% url 'accounts:login' %}" x-data="{ showPassword: false }">
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                    <div class="card badge--danger" style="margin-bottom: 20px; padding: 12px;">
+                        {% for error in form.non_field_errors %}
+                            <div style="font-size: 13px; font-weight: 500;">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Username/Email Field -->
+                <div class="form-group">
+                    <label class="form-label" for="id_username">Username</label>
+                    <div style="position: relative;">
+                        <i class="fa-regular fa-user" style="position: absolute; left: 14px; top: 15px; color: var(--neutral-600); opacity: 0.7;"></i>
+                        <input type="text" name="username" id="id_username" class="form-control {% if form.username.errors %}is-invalid{% endif %}" placeholder="Enter your username" style="padding-left: 40px;" required autofocus>
+                    </div>
+                    {% if form.username.errors %}
+                        <div class="invalid-feedback">{{ form.username.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Password Field -->
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <div class="d-flex justify-between align-center" style="margin-bottom: 6px;">
+                        <label class="form-label" style="margin-bottom: 0;" for="id_password">Password</label>
+                    </div>
+                    <div style="position: relative;">
+                        <i class="fa-solid fa-lock" style="position: absolute; left: 14px; top: 15px; color: var(--neutral-600); opacity: 0.7;"></i>
+                        <input :type="showPassword ? 'text' : 'password'" name="password" id="id_password" class="form-control {% if form.password.errors %}is-invalid{% endif %}" placeholder="Enter your password" style="padding-left: 40px; padding-right: 40px;" required>
+                        <button type="button" @click="showPassword = !showPassword" class="btn-ghost" style="position: absolute; right: 12px; top: 10px; border: none; background: none; cursor: pointer; padding: 4px;" title="Toggle password visibility">
+                            <i class="fa-regular" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'" style="color: var(--neutral-600);"></i>
+                        </button>
+                    </div>
+                    {% if form.password.errors %}
+                        <div class="invalid-feedback">{{ form.password.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="btn btn-primary w-full mt-2" style="padding: 12px;">
+                    <span>Sign In</span>
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                </button>
+                
+                <!-- Link to Registration -->
+                <div style="margin-top: 20px; text-align: center; font-size: 13px; color: var(--neutral-600);">
+                    Don't have an account? <a href="{% url 'accounts:register' %}" style="color: var(--primary); font-weight: 600; text-decoration: none; border-bottom: 1px dashed var(--primary);">Register here</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

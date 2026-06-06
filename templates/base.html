@@ -1,0 +1,77 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}VendorBridge ERP{% endblock %}</title>
+
+    <!-- Google Fonts & Clash Display Fontshare CDN -->
+    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons for sidebar and visual aids -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Third-Party CDNs (HTMX, Alpine, Chart.js, Flatpickr) -->
+    <script src="https://unpkg.com/htmx.org@1.9.4"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Flatpickr for clean datepickers -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <!-- Modular CSS Sheets -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components.css' %}">
+    <link rel="stylesheet" href="{% static 'css/forms.css' %}">
+    <link rel="stylesheet" href="{% static 'css/print.css' %}" media="print">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="fade-in">
+
+    <!-- Django Messages Framework Toast Notifications -->
+    <div class="toast-container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="toast toast--{{ message.tags }}">
+                    <div>{{ message }}</div>
+                    <button class="toast-close">&times;</button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- CSRF Token helper for HTMX POST requests -->
+    {% csrf_token %}
+
+    <div class="app-container">
+        {% if request.user.is_authenticated and not no_navigation %}
+            <!-- Collapsible Sidebar navigation -->
+            {% include 'base/sidebar.html' %}
+
+            <!-- Main view container (Header/Topbar + Content Slot) -->
+            <div class="app-content" id="app-content">
+                {% include 'base/topbar.html' %}
+                
+                <main class="main-body">
+                    {% block content %}{% endblock %}
+                </main>
+            </div>
+        {% else %}
+            <!-- Simple/Auth wrapper for non-authenticated pages -->
+            <div style="width: 100vw; min-height: 100vh;">
+                {% block auth_content %}{% endblock %}
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Modular JS Helper Files -->
+    <script src="{% static 'js/main.js' %}"></script>
+    <script src="{% static 'js/htmx-extensions.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

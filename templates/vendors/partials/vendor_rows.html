@@ -1,0 +1,52 @@
+<!-- vendor_rows.html -->
+{% if vendors %}
+    {% for vendor in vendors %}
+        <tr id="vendor-row-{{ vendor.pk }}">
+            <td><strong>#{{ vendor.pk }}</strong></td>
+            <td>
+                <a href="{% url 'vendors:detail' vendor.pk %}" style="font-weight: 600; color: var(--neutral-900);">
+                    {{ vendor.company_name }}
+                </a>
+            </td>
+            <td>
+                {% if vendor.category %}
+                    <span class="badge badge--primary">{{ vendor.category.name }}</span>
+                {% else %}
+                    <span class="text-muted">Uncategorized</span>
+                {% endif %}
+            </td>
+            <td><span class="mono">{{ vendor.gst_number }}</span></td>
+            <td>
+                <div style="font-size: 13px; font-weight: 500; color: var(--neutral-900);">{{ vendor.contact_person }}</div>
+                <div style="font-size: 11px; color: var(--neutral-600);">{{ vendor.email }}</div>
+            </td>
+            <td id="status-cell-{{ vendor.pk }}">
+                {% include 'vendors/partials/status_badge.html' with vendor=vendor %}
+            </td>
+            <td>
+                <div style="color: var(--accent); font-weight: 600; font-size: 13px;">
+                    <i class="fa-solid fa-star" style="margin-right: 4px;"></i>{{ vendor.rating }}
+                </div>
+            </td>
+            <td>
+                <div class="d-flex gap-1">
+                    <a href="{% url 'vendors:detail' vendor.pk %}" class="btn btn-ghost" style="padding: 6px;" title="View Details">
+                        <i class="fa-solid fa-eye" style="color: var(--neutral-600);"></i>
+                    </a>
+                    {% if request.user.role == 'officer' or request.user.role == 'admin' %}
+                        <a href="{% url 'vendors:edit' vendor.pk %}" class="btn btn-ghost" style="padding: 6px;" title="Edit Vendor">
+                            <i class="fa-solid fa-pen" style="color: var(--primary);"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </td>
+        </tr>
+    {% endfor %}
+{% else %}
+    <tr>
+        <td colspan="8" class="text-center text-muted" style="padding: 40px 0;">
+            <i class="fa-regular fa-folder-open" style="font-size: 24px; margin-bottom: 8px; display: block;"></i>
+            No vendors found matching your criteria.
+        </td>
+    </tr>
+{% endif %}

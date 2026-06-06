@@ -1,0 +1,62 @@
+<div class="step-wizard-container mb-4" style="display: flex; justify-content: space-between; align-items: center; position: relative;">
+    <!-- Background Connecting Line -->
+    <div style="position: absolute; top: 20px; left: 10%; right: 10%; height: 2px; background: var(--neutral-300); z-index: 1;">
+        <div :style="'width: ' + ((step - 1) * 50) + '%'" style="height: 100%; background: var(--primary); transition: width 0.3s ease;"></div>
+    </div>
+
+    <!-- Step 1 -->
+    <div style="display: flex; flex-direction: column; align-items: center; z-index: 2; cursor: pointer; width: 30%;" @click="if(step > 1 || validateStep(1)) step = 1">
+        <div :class="step === 1 ? 'step-circle-active' : (step > 1 ? 'step-circle-completed' : 'step-circle-pending')">
+            <span x-show="step <= 1">1</span>
+            <i class="fa-solid fa-check" x-show="step > 1"></i>
+        </div>
+        <div style="margin-top: 8px; font-size: 13px; font-weight: 600;" :style="step === 1 ? 'color: var(--primary)' : 'color: var(--neutral-600)'">RFQ Details</div>
+    </div>
+
+    <!-- Step 2 -->
+    <div style="display: flex; flex-direction: column; align-items: center; z-index: 2; cursor: pointer; width: 30%;" @click="if(step > 2 || (step === 1 && validateStep(1))) step = 2">
+        <div :class="step === 2 ? 'step-circle-active' : (step > 2 ? 'step-circle-completed' : 'step-circle-pending')">
+            <span x-show="step <= 2">2</span>
+            <i class="fa-solid fa-check" x-show="step > 2"></i>
+        </div>
+        <div style="margin-top: 8px; font-size: 13px; font-weight: 600;" :style="step === 2 ? 'color: var(--primary)' : 'color: var(--neutral-600)'">Line Items</div>
+    </div>
+
+    <!-- Step 3 -->
+    <div style="display: flex; flex-direction: column; align-items: center; z-index: 2; cursor: pointer; width: 30%;" @click="if(validateStep(1) && validateStep(2)) step = 3">
+        <div :class="step === 3 ? 'step-circle-active' : 'step-circle-pending'">
+            <span>3</span>
+        </div>
+        <div style="margin-top: 8px; font-size: 13px; font-weight: 600;" :style="step === 3 ? 'color: var(--primary)' : 'color: var(--neutral-600)'">Vendors & Attachments</div>
+    </div>
+</div>
+
+<style>
+    .step-circle-pending, .step-circle-active, .step-circle-completed {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+    .step-circle-pending {
+        background: var(--surface);
+        border: 2px solid var(--neutral-300);
+        color: var(--neutral-600);
+    }
+    .step-circle-active {
+        background: var(--primary);
+        border: 2px solid var(--primary);
+        color: white;
+        box-shadow: 0 0 0 4px var(--primary-light);
+    }
+    .step-circle-completed {
+        background: var(--success);
+        border: 2px solid var(--success);
+        color: white;
+    }
+</style>

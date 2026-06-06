@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ vendor.company_name }} | VendorBridge{% endblock %}
+{% block breadcrumb_active %}{{ vendor.company_name }}{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Breadcrumb back link -->
+    <div class="mb-3">
+        <a href="{% url 'vendors:list' %}" style="font-weight: 600; font-size: 13px;">
+            <i class="fa-solid fa-arrow-left"></i> Back to Vendor Directory
+        </a>
+    </div>
+
+    <!-- Vendor Header Info Card -->
+    <div class="card mb-3">
+        <div class="d-flex justify-between align-center flex-wrap gap-2">
+            <div>
+                <div class="d-flex align-center gap-2">
+                    <h1 style="margin-bottom: 0; font-size: 26px;">{{ vendor.company_name }}</h1>
+                    <div id="vendor-status-badge">
+                        {% include 'vendors/partials/status_badge.html' with vendor=vendor %}
+                    </div>
+                </div>
+                <p style="font-size: 14px; margin-top: 4px;">
+                    Category: <span class="badge badge--primary">{{ vendor.category.name|default:"Unassigned" }}</span>
+                    &middot; Rating: <span style="color: var(--accent); font-weight: bold;"><i class="fa-solid fa-star"></i> {{ vendor.rating }}</span>
+                </p>
+            </div>
+
+            <!-- Quick Action controls -->
+            <div class="d-flex align-center gap-2">
+                {% if request.user.role == 'officer' or request.user.role == 'admin' %}
+                    <a href="{% url 'vendors:edit' vendor.pk %}" class="btn btn-secondary">
+                        <i class="fa-solid fa-pen"></i> Edit Profile
+                    </a>
+                    
+                    <!-- HTMX Status Dropdown -->
+                    <div style="position: relative;">
+                        <select class="form-control" style="width: auto; padding: 10px 30px 10px 14px; font-weight: 500;"
+                                hx-post="{% url 'vendors:status' vendor.pk %}"
+                                hx-target="#vendor-status-badge"
+                                name="status">
+                            <option value="">Update Status...</option>
+                            <option value="active" {% if vendor.status == 'active' %}selected{% endif %}>Active</option>
+                            <option value="inactive" {% if vendor.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                            <option value="blacklisted" {% if vendor.status == 'blacklisted' %}selected{% endif %}>Blacklisted</option>
+                        </select>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabbed Navigation Panel -->
+    <div x-data="{ activeTab: 'overview' }" class="flex-column">
+        <div class="d-flex gap-2" style="border-bottom: 2px solid var(--neutral-300); margin-bottom: 24px;">
+            <button @click="activeTab = 'overview'" :class="activeTab === 'overview' ? 'btn btn-primary' : 'btn btn-ghost'" style="border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding: 12px 20px;">
+                Overview
+            </button>
+            <button @click="activeTab = 'quotations'" :class="activeTab === 'quotations' ? 'btn btn-primary' : 'btn btn-ghost'" style="border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding: 12px 20px;">
+                Quotation History ({{ vendor.quotations.count }})
+            </button>
+            <button @click="activeTab = 'pos'" :class="activeTab === 'pos' ? 'btn btn-primary' : 'btn btn-ghost'" style="border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding: 12px 20px;">
+                PO History ({{ vendor.purchase_orders.count }})
+            </button>
+        </div>
+
+        <!-- TAB CONTENT: OVERVIEW -->
+        <div x-show="activeTab === 'overview'" class="grid-main-aside">
+            <div class="card" style="display: flex; flex-direction: column; gap: 20px;">
+                <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 8px;">Contact Information</h3>
+                <div class="grid-cols-2">
+                    <div>
+                        <div style="font-size: 11px; text-transform: uppercase; font-weight: 600; color: var(--neutral-600);">Primary Representative</div>
+                        <div style="font-size: 15px; font-weight: 500; color: var(--neutral-900);">{{ vendor.contact_person }}</div>
+                        <div style="font-size: 13px; color: var(--neutral-600);">{{ vendor.designation|default:"Designation: N/A" }}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; text-transform: uppercase; font-weight: 600; color: var(--neutral-600);">Identifiers</div>
+                        <div style="font-size: 14px; color: var(--neutral-900);">GST: <span class="mono">{{ vendor.gst_number }}</span></div>
+                        <div style="font-size: 14px; color: var(--neutral-900);">PAN: <span class="mono">{{ vendor.pan_number|default:"N/A" }}</span></div>
+                    </div>
+                </div>
+                
+                <div class="grid-cols-2">
+                    <div>
+                        <div style="font-size: 11px; text-transform: uppercase; font-weight: 600; color: var(--neutral-600);">Email</div>
+                        <div style="font-size: 14px; color: var(--neutral-900); font-weight: 500;">
+                            <a href="mailto:{{ vendor.email }}">{{ vendor.email }}</a>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; text-transform: uppercase; font-weight: 600; color: var(--neutral-600);">Phone</div>
+                        <div style="font-size: 14px; color: var(--neutral-900); font-weight: 500;">{{ vendor.phone }}</div>
+                    </div>
+                </div>
+
+                <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-top: 12px; margin-bottom: 8px;">Office Address</h3>
+                <div>
+                    <p style="font-size: 14px; color: var(--neutral-900); line-height: 1.6;">
+                        {{ vendor.address }}<br>
+                        {{ vendor.city }}{% if vendor.state %}, {{ vendor.state }}{% endif %} {{ vendor.pincode }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="card" style="display: flex; flex-direction: column; gap: 20px; align-self: start;">
+                <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-bottom: 8px;">Banking Information</h3>
+                {% if vendor.bank_name %}
+                    <div style="font-size: 14px; display: flex; flex-direction: column; gap: 8px;">
+                        <div>
+                            <span style="font-weight: 600; color: var(--neutral-900);">Bank Name:</span> {{ vendor.bank_name }}
+                        </div>
+                        <div>
+                            <span style="font-weight: 600; color: var(--neutral-900);">Account Number:</span> <span class="mono">{{ vendor.account_number }}</span>
+                        </div>
+                        <div>
+                            <span style="font-weight: 600; color: var(--neutral-900);">IFSC Code:</span> <span class="mono">{{ vendor.ifsc_code }}</span>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-muted" style="font-size: 13px;">No banking information registered for this vendor profile.</p>
+                {% endif %}
+
+                <h3 style="border-bottom: 1px solid var(--neutral-100); padding-bottom: 8px; margin-top: 12px; margin-bottom: 8px;">Internal Notes</h3>
+                <p style="font-size: 13px; color: var(--neutral-600); line-height: 1.5;">
+                    {{ vendor.notes|default:"No notes or internal tags listed." }}
+                </p>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: QUOTATIONS -->
+        <div x-show="activeTab === 'quotations'">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Ref Code</th>
+                            <th>RFQ Title</th>
+                            <th>Amount (excl tax)</th>
+                            <th>Total Amount</th>
+                            <th>Submitted Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if vendor.quotations.all %}
+                            {% for quote in vendor.quotations.all %}
+                                <tr>
+                                    <td><strong>#Q-{{ quote.pk }}</strong></td>
+                                    <td>{{ quote.rfq.title }}</td>
+                                    <td><span class="mono">${{ quote.subtotal }}</span></td>
+                                    <td><span class="mono" style="font-weight: 600; color: var(--neutral-900);">${{ quote.total_amount }}</span></td>
+                                    <td>{{ quote.submitted_at|date:"M d, Y"|default:"Draft" }}</td>
+                                    <td>
+                                        {% if quote.status == 'submitted' %}
+                                            <span class="badge badge--primary">Submitted</span>
+                                        {% elif quote.status == 'approved' or quote.status == 'selected' %}
+                                            <span class="badge badge--success">Selected</span>
+                                        {% elif quote.status == 'rejected' %}
+                                            <span class="badge badge--danger">Rejected</span>
+                                        {% else %}
+                                            <span class="badge badge--neutral">{{ quote.status|capfirst }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'rfq:detail' quote.rfq.pk %}" class="btn btn-ghost" style="padding: 4px 8px; font-size: 12px;">View RFQ</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted" style="padding: 40px 0;">No quotation records exist for this vendor.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: PURCHASE ORDERS -->
+        <div x-show="activeTab === 'pos'">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>PO Number</th>
+                            <th>RFQ Ref</th>
+                            <th>Issued At</th>
+                            <th>Total Amount</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if vendor.purchase_orders.all %}
+                            {% for po in vendor.purchase_orders.all %}
+                                <tr>
+                                    <td><strong>{{ po.po_number }}</strong></td>
+                                    <td>{{ po.quotation.rfq.rfq_number }}</td>
+                                    <td>{{ po.issued_at|date:"M d, Y"|default:"Draft" }}</td>
+                                    <td><span class="mono" style="font-weight: 600; color: var(--neutral-900);">${{ po.total_amount }}</span></td>
+                                    <td>
+                                        {% if po.status == 'issued' %}
+                                            <span class="badge badge--warning">Issued</span>
+                                        {% elif po.status == 'acknowledged' %}
+                                            <span class="badge badge--primary">Acknowledged</span>
+                                        {% elif po.status == 'completed' %}
+                                            <span class="badge badge--success">Completed</span>
+                                        {% else %}
+                                            <span class="badge badge--neutral">{{ po.status|capfirst }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'purchase_orders:detail' po.pk %}" class="btn btn-ghost" style="padding: 4px 8px; font-size: 12px;">View PO</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted" style="padding: 40px 0;">No purchase orders generated for this vendor.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

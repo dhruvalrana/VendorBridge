@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Approvals | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Approval Requests{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="d-flex justify-between align-center mb-3">
+        <div>
+            <h1 style="margin-bottom: 4px; font-size: 28px;">Approval Routing Workspace</h1>
+            <p style="font-size: 14px; color: var(--neutral-600);">Review selected quotation costs and authorize purchase orders.</p>
+        </div>
+    </div>
+
+    <!-- Approvals list table -->
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Request</th>
+                    <th>RFQ Reference</th>
+                    <th>Quoted Supplier</th>
+                    <th>Total Quote Value</th>
+                    <th>Assigned Manager</th>
+                    <th>Requested By</th>
+                    <th>Status</th>
+                    <th style="width: 100px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if approvals %}
+                    {% for approval in approvals %}
+                        <tr>
+                            <td><strong>#AR-{{ approval.pk }}</strong></td>
+                            <td>
+                                <div style="font-weight: 600; color: var(--neutral-900);">{{ approval.quotation.rfq.rfq_number }}</div>
+                                <div style="font-size: 11px; opacity: 0.8;" class="text-muted">{{ approval.quotation.rfq.title }}</div>
+                            </td>
+                            <td>{{ approval.quotation.vendor.company_name }}</td>
+                            <td><span class="mono" style="font-weight: 600; color: var(--neutral-900);">${% if approval.quotation.total_amount %}{{ approval.quotation.total_amount }}{% else %}{{ approval.quotation.subtotal }}{% endif %}</span></td>
+                            <td>
+                                {% if approval.assigned_to %}
+                                    <span style="font-weight: 500;">{{ approval.assigned_to.username }}</span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ approval.requested_by.username }}</td>
+                            <td>
+                                {% if approval.status == 'pending' %}
+                                    <span class="badge badge--warning">Pending</span>
+                                {% elif approval.status == 'approved' %}
+                                    <span class="badge badge--success">Approved</span>
+                                {% elif approval.status == 'rejected' %}
+                                    <span class="badge badge--danger">Rejected</span>
+                                {% else %}
+                                    <span class="badge badge--neutral">{{ approval.status|capfirst }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'approvals:detail' approval.pk %}" class="btn btn-ghost" style="padding: 6px;" title="Review Request">
+                                    <i class="fa-solid fa-clipboard-check" style="color: var(--primary);"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted" style="padding: 40px 0;">
+                            <i class="fa-solid fa-list-check" style="font-size: 24px; margin-bottom: 8px; display: block;"></i>
+                            No approval requests currently require your review.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

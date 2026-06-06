@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}RFQs | VendorBridge{% endblock %}
+{% block breadcrumb_active %}Requests for Quotations{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="d-flex justify-between align-center mb-3">
+        <div>
+            <h1 style="margin-bottom: 4px; font-size: 28px;">Requests for Quotations (RFQs)</h1>
+            <p style="font-size: 14px; color: var(--neutral-600);">Monitor bidding cycles, publish tenders, and review submissions.</p>
+        </div>
+        {% if request.user.role == 'officer' or request.user.role == 'admin' %}
+            <a href="{% url 'rfq:create' %}" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> Create RFQ
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Table of RFQs -->
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 120px;">RFQ Ref</th>
+                    <th>RFQ Title</th>
+                    <th>Category</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    {% if not request.user.is_vendor %}
+                        <th>Submissions</th>
+                    {% endif %}
+                    <th style="width: 100px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if rfqs %}
+                    {% for rfq in rfqs %}
+                        <tr>
+                            <td><strong>{{ rfq.rfq_number }}</strong></td>
+                            <td>
+                                <a href="{% url 'rfq:detail' rfq.pk %}" style="font-weight: 600; color: var(--neutral-900);">
+                                    {{ rfq.title }}
+                                </a>
+                            </td>
+                            <td>
+                                {% if rfq.category %}
+                                    <span class="badge badge--primary">{{ rfq.category.name }}</span>
+                                {% else %}
+                                    <span class="text-muted">Uncategorized</span>
+                                {% endif %}
+                            </td>
+                            <td class="mono">{{ rfq.deadline|date:"M d, Y H:i" }}</td>
+                            <td>
+                                {% if rfq.status == 'draft' %}
+                                    <span class="badge badge--neutral">Draft</span>
+                                {% elif rfq.status == 'open' %}
+                                    <span class="badge badge--primary">Open</span>
+                                {% elif rfq.status == 'under_evaluation' %}
+                                    <span class="badge badge--warning">Under Evaluation</span>
+                                {% elif rfq.status == 'closed' %}
+                                    <span class="badge badge--success">Closed</span>
+                                {% elif rfq.status == 'cancelled' %}
+                                    <span class="badge badge--danger">Cancelled</span>
+                                {% endif %}
+                            </td>
+                            {% if not request.user.is_vendor %}
+                                <td>
+                                    <span class="badge badge--neutral" style="font-weight: bold;">{{ rfq.quotations.count }}</span>
+                                </td>
+                            {% endif %}
+                            <td>
+                                <a href="{% url 'rfq:detail' rfq.pk %}" class="btn btn-ghost" style="padding: 6px;" title="View RFQ details">
+                                    <i class="fa-solid fa-eye" style="color: var(--neutral-600);"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted" style="padding: 40px 0;">
+                            <i class="fa-solid fa-file-invoice" style="font-size: 24px; margin-bottom: 8px; display: block;"></i>
+                            No Request for Quotations found.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

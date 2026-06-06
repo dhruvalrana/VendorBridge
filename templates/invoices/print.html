@@ -1,0 +1,177 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice - {{ invoice.invoice_number }}</title>
+    <!-- Google Fonts & Clash Display CDN -->
+    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
+    
+    <!-- CSS imports -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components.css' %}">
+    <link rel="stylesheet" href="{% static 'css/print.css' %}">
+    
+    <style>
+        body {
+            background-color: #ffffff;
+            color: #000000;
+            padding: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .print-btn-panel {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        @media print {
+            .print-btn-panel {
+                display: none !important;
+            }
+            body {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Non-print button console -->
+    <div class="print-btn-panel">
+        <button onclick="window.print();" class="btn btn-primary">
+            Confirm Print / Save PDF
+        </button>
+        <button onclick="window.close();" class="btn btn-secondary" style="margin-left: 10px;">
+            Close Tab
+        </button>
+    </div>
+
+    <!-- Official Invoice Document Sheet -->
+    <div class="document-view">
+        <div class="document-header d-flex justify-between align-center" style="border-bottom: 2px solid #000000; padding-bottom: 16px; margin-bottom: 24px;">
+            <div>
+                <h1 style="margin-bottom: 4px; font-size: 32px; color: #0F7173;">INVOICE</h1>
+                <p style="font-size: 13px; color: #4B5468;">VendorBridge Billing & Payments Portal</p>
+            </div>
+            <div class="text-right">
+                <h3 style="margin-bottom: 4px; font-size: 18px;">{{ invoice.invoice_number }}</h3>
+                <p style="font-size: 13px; color: #4B5468;">Date: {{ invoice.issue_date|date:"M d, Y" }}</p>
+                <p style="font-size: 13px; color: #D64045; font-weight: 600;">Due Date: {{ invoice.due_date|date:"M d, Y" }}</p>
+            </div>
+        </div>
+
+        <!-- Addresses Grid -->
+        <div class="d-flex justify-between mb-3" style="font-size: 13px; line-height: 1.6; gap: 40px; margin-bottom: 32px;">
+            <div style="flex: 1; border-right: 1.5px solid #C5CAD6; padding-right: 24px;">
+                <h3 style="font-size: 14px; margin-bottom: 8px; text-transform: uppercase; color: #1A1F2E;">Invoice To (Buyer)</h3>
+                <strong>VendorBridge Corp Ltd.</strong><br>
+                100 Procurement Blvd, Tech Park<br>
+                Bangalore, KA, 560001<br>
+                Email: billing@vendorbridge.com
+            </div>
+            <div style="flex: 1; padding-left: 24px;">
+                <h3 style="font-size: 14px; margin-bottom: 8px; text-transform: uppercase; color: #1A1F2E;">Invoice From (Seller)</h3>
+                <strong>{{ invoice.vendor.company_name }}</strong><br>
+                Representative: {{ invoice.vendor.contact_person }}<br>
+                Address: {{ invoice.vendor.address }}<br>
+                {{ invoice.vendor.city }}, {{ invoice.vendor.state }} {{ invoice.vendor.pincode }}<br>
+                GSTIN: {{ invoice.vendor.gst_number }}
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <table class="table" style="width: 100%; border-collapse: collapse; margin-bottom: 32px;">
+            <thead>
+                <tr style="border-bottom: 2px solid #000000; background-color: #F4F6FA;">
+                    <th style="padding: 10px; text-align: left; font-weight: 700;">#</th>
+                    <th style="padding: 10px; text-align: left; font-weight: 700;">Item Description</th>
+                    <th style="padding: 10px; text-align: right; font-weight: 700;">Qty</th>
+                    <th style="padding: 10px; text-align: right; font-weight: 700;">Unit Rate</th>
+                    <th style="padding: 10px; text-align: right; font-weight: 700;">GST</th>
+                    <th style="padding: 10px; text-align: right; font-weight: 700;">Total Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in invoice.purchase_order.items.all %}
+                    <tr style="border-bottom: 1px solid #C5CAD6;">
+                        <td style="padding: 10px;">{{ forloop.counter }}</td>
+                        <td style="padding: 10px;">
+                            <strong>{{ item.item_name }}</strong>
+                            {% if item.specification %}
+                                <div style="font-size: 11px; opacity: 0.8; margin-top: 2px;">{{ item.specification }}</div>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 10px; text-align: right;" class="mono">{{ item.quantity }}</td>
+                        <td style="padding: 10px; text-align: right;" class="mono">${{ item.unit_price }}</td>
+                        <td style="padding: 10px; text-align: right;" class="mono">{{ item.gst_percentage }}%</td>
+                        <td style="padding: 10px; text-align: right; font-weight: 600;" class="mono">${{ item.line_total }}</td>
+                    </tr>
+                {% empty %}
+                    {% for item in invoice.purchase_order.quotation.items.all %}
+                        <tr style="border-bottom: 1px solid #C5CAD6;">
+                            <td style="padding: 10px;">{{ forloop.counter }}</td>
+                            <td style="padding: 10px;">
+                                <strong>{{ item.rfq_item.item_name }}</strong>
+                                {% if item.rfq_item.specification %}
+                                    <div style="font-size: 11px; opacity: 0.8; margin-top: 2px;">{{ item.rfq_item.specification }}</div>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 10px; text-align: right;" class="mono">{{ item.quantity }}</td>
+                            <td style="padding: 10px; text-align: right;" class="mono">${{ item.unit_price }}</td>
+                            <td style="padding: 10px; text-align: right;" class="mono">{{ item.gst_percentage }}%</td>
+                            <td style="padding: 10px; text-align: right; font-weight: 600;" class="mono">${{ item.line_total }}</td>
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+                
+                <!-- Financials summary -->
+                <tr style="font-weight: bold; border-top: 1.5px solid #000000;">
+                    <td colspan="5" style="padding: 10px; text-align: right;">Subtotal:</td>
+                    <td style="padding: 10px; text-align: right;" class="mono">${{ invoice.subtotal }}</td>
+                </tr>
+                {% if invoice.cgst > 0 or invoice.sgst > 0 %}
+                    <tr>
+                        <td colspan="5" style="padding: 10px; text-align: right; font-weight: bold;">CGST:</td>
+                        <td style="padding: 10px; text-align: right;" class="mono">${{ invoice.cgst }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" style="padding: 10px; text-align: right; font-weight: bold;">SGST:</td>
+                        <td style="padding: 10px; text-align: right;" class="mono">${{ invoice.sgst }}</td>
+                    </tr>
+                {% endif %}
+                {% if invoice.igst > 0 %}
+                    <tr>
+                        <td colspan="5" style="padding: 10px; text-align: right; font-weight: bold;">IGST:</td>
+                        <td style="padding: 10px; text-align: right;" class="mono">${{ invoice.igst }}</td>
+                    </tr>
+                {% endif %}
+                <tr style="font-weight: bold; border-top: 2px solid #000000; background-color: #F4F6FA;">
+                    <td colspan="5" style="padding: 12px; text-align: right; font-size: 14px;">TOTAL AMOUNT DUE (USD):</td>
+                    <td style="padding: 12px; text-align: right; font-size: 16px;" class="mono">${{ invoice.total_amount }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Footer terms -->
+        <div style="font-size: 12px; line-height: 1.5; border-top: 1px solid #C5CAD6; padding-top: 16px; margin-top: 40px; color: #4B5468;">
+            <p>
+                <strong>Terms:</strong> Payment must be credited within 30 days of the invoice date. All bank transfer fees should be borne by the buyer.
+            </p>
+            <p style="margin-top: 8px;">
+                <strong>Linked PO Reference:</strong> {{ invoice.purchase_order.po_number }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Auto-print script check -->
+    {% if auto_print %}
+        <script>
+            window.addEventListener('load', () => {
+                window.print();
+            });
+        </script>
+    {% endif %}
+</body>
+</html>
